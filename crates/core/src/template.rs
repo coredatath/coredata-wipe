@@ -297,6 +297,22 @@ impl Plantilla {
     }
 
     /// Plantilla de ejemplo para empezar.
+    /// Configuración con la que se puede borrar sin crear una plantilla: datos de
+    /// CoreData como prestador, cliente sin especificar y borrado estándar
+    /// (una pasada aleatoria, verificación de la última y pasada final en ceros).
+    pub fn predeterminada() -> Self {
+        Plantilla {
+            nombre: "Configuración predeterminada".into(),
+            cliente: Contacto {
+                nombre: "Sin especificar".into(),
+                direccion: String::new(),
+                contacto: String::new(),
+                telefono: String::new(),
+            },
+            ..Plantilla::ejemplo()
+        }
+    }
+
     pub fn ejemplo() -> Self {
         Plantilla {
             version: VERSION_PLANTILLA,
@@ -330,6 +346,11 @@ impl Plantilla {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn predeterminada_es_valida() {
+        Plantilla::predeterminada().validar().unwrap();
+    }
 
     #[test]
     fn ejemplo_ida_y_vuelta() {

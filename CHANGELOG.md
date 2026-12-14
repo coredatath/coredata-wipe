@@ -4,6 +4,12 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-14
+
+### Added
+
+- Built-in "Configuración predeterminada": the template step lets you continue without creating or importing a template. It uses CoreData as provider, no customer data, and one random pass with verification and a final zero pass. The command line uses it when `--plantilla` is omitted.
+
 ## [0.2.1] - 2026-12-14
 
 ### Changed
@@ -38,7 +44,8 @@ First public release, for testing.
 - Signed boot chain built from Debian 13 (shim, GRUB, Linux 6.12) and ShredOS 0.43.1.
 - Serial number check inside ShredOS before erasing.
 
-[Unreleased]: ../../compare/v0.2.1...HEAD
+[Unreleased]: ../../compare/v0.2.2...HEAD
+[0.2.2]: ../../releases/tag/v0.2.2
 [0.2.1]: ../../releases/tag/v0.2.1
 [0.2.0]: ../../releases/tag/v0.2.0
 [0.1.0]: ../../releases/tag/v0.1.0

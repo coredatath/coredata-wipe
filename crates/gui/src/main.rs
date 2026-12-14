@@ -144,6 +144,8 @@ fn cargar_plantillas() -> (Vec<(PathBuf, Plantilla)>, Vec<String>) {
         }
     }
     lista.sort_by_key(|a| a.1.nombre.to_lowercase());
+    // La configuración predeterminada siempre está primero y no tiene archivo
+    lista.insert(0, (PathBuf::new(), Plantilla::predeterminada()));
     (lista, errores)
 }
 
@@ -151,18 +153,28 @@ fn refrescar_plantillas(ui: &AppWindow, seleccionar: Option<&Path>) {
     let (lista, errores) = cargar_plantillas();
     let items = lista
         .iter()
-        .map(|(_, p)| PlantillaItem {
+        .enumerate()
+        .map(|(i, (_, p))| PlantillaItem {
             nombre: s(&p.nombre),
-            detalle: s(format!(
-                "{} · {}{}",
-                p.cliente.nombre,
-                p.borrado.metodo.descripcion(),
-                if p.logo_jpg_base64.is_some() {
-                    " · con logo"
-                } else {
-                    ""
-                }
-            )),
+            detalle: s(if i == 0 {
+                format!(
+                    "Sin datos de cliente · {}, {} ronda, {} · no se puede eliminar",
+                    p.borrado.metodo.descripcion(),
+                    p.borrado.rondas,
+                    p.borrado.verificacion.descripcion().to_lowercase()
+                )
+            } else {
+                format!(
+                    "{} · {}{}",
+                    p.cliente.nombre,
+                    p.borrado.metodo.descripcion(),
+                    if p.logo_jpg_base64.is_some() {
+                        " · con logo"
+                    } else {
+                        ""
+                    }
+                )
+            }),
         })
         .collect();
     let sel = seleccionar
@@ -172,10 +184,8 @@ fn refrescar_plantillas(ui: &AppWindow, seleccionar: Option<&Path>) {
             let actual = ui.get_plantilla_sel();
             if actual >= 0 && (actual as usize) < lista.len() {
                 actual
-            } else if lista.len() == 1 {
-                0
             } else {
-                -1
+                0
             }
         });
     ui.set_plantillas(modelo(items));
@@ -924,10 +934,18 @@ fn main() -> Result<(), slint::PlatformError> {
     ui.on_editar_plantilla(move || {
         let Some(ui) = d.upgrade() else { return };
         let i = ui.get_plantilla_sel();
-        if let Some(p) = plantilla_seleccionada(&ui) {
-            plantilla_a_formulario(&ui, &p);
-            con_estado(|e| e.editando = Some(i as usize));
-            ui.set_editando_nueva(false);
+        if let Some(mut p) = plantilla_seleccionada(&ui) {
+            if i == 0 {
+                // La predeterminada no se modifica: se parte de ella para crear una nueva
+                p.nombre = String::new();
+                plantilla_a_formulario(&ui, &p);
+                con_estado(|e| e.editando = None);
+                ui.set_editando_nueva(true);
+            } else {
+                plantilla_a_formulario(&ui, &p);
+                con_estado(|e| e.editando = Some(i as usize));
+                ui.set_editando_nueva(false);
+            }
             ui.set_editando(true);
         }
     });
@@ -1000,7 +1018,7 @@ fn main() -> Result<(), slint::PlatformError> {
     ui.on_exportar_plantilla(move || {
         let Some(ui) = d.upgrade() else { return };
         let i = ui.get_plantilla_sel();
-        let Some((ruta, p)) = con_estado(|e| e.plantillas.get(i.max(0) as usize).cloned()) else {
+        let Some((_, p)) = con_estado(|e| e.plantillas.get(i.max(0) as usize).cloned()) else {
             return;
         };
         let Some(destino) = rfd::FileDialog::new()
@@ -1011,8 +1029,12 @@ fn main() -> Result<(), slint::PlatformError> {
         else {
             return;
         };
-        match std::fs::copy(&ruta, &destino) {
-            Ok(_) => mensaje(
+        let r = p
+            .a_json()
+            .map_err(|e| e.to_string())
+            .and_then(|t| std::fs::write(&destino, t).map_err(|e| e.to_string()));
+        match r {
+            Ok(()) => mensaje(
                 &ui,
                 format!("Plantilla exportada a {}", destino.display()),
                 false,
@@ -1025,7 +1047,10 @@ fn main() -> Result<(), slint::PlatformError> {
     ui.on_eliminar_plantilla(move || {
         let Some(ui) = d.upgrade() else { return };
         let i = ui.get_plantilla_sel();
-        let Some((ruta, p)) = con_estado(|e| e.plantillas.get(i.max(0) as usize).cloned()) else {
+        if i <= 0 {
+            return;
+        }
+        let Some((ruta, p)) = con_estado(|e| e.plantillas.get(i as usize).cloned()) else {
             return;
         };
         let confirmado = rfd::MessageDialog::new()
@@ -1038,7 +1063,7 @@ fn main() -> Result<(), slint::PlatformError> {
             .show();
         if confirmado == rfd::MessageDialogResult::Yes {
             let _ = std::fs::remove_file(&ruta);
-            ui.set_plantilla_sel(-1);
+            ui.set_plantilla_sel(0);
             refrescar_plantillas(&ui, None);
             mensaje(&ui, "Plantilla eliminada.", false);
         }

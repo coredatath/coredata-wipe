@@ -929,7 +929,7 @@ dependencies = [
 
 [[package]]
 name = "coredata-wipe"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "chrono",
  "clap",
@@ -939,7 +939,7 @@ dependencies = [
 
 [[package]]
 name = "coredata-wipe-core"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "base64 0.22.1",
  "chrono",
@@ -954,7 +954,7 @@ dependencies = [
 
 [[package]]
 name = "coredata-wipe-gui"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "chrono",
  "coredata-wipe-core",

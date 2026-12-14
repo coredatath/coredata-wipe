@@ -82,9 +82,9 @@ enum ComandoPlantilla {
 
 #[derive(Args)]
 struct ArgsPreparar {
-    /// Plantilla .cdwipe del cliente.
+    /// Plantilla .cdwipe del cliente (sin ella se usa la configuración predeterminada).
     #[arg(long)]
-    plantilla: PathBuf,
+    plantilla: Option<PathBuf>,
     /// Orden de trabajo (aparece como "Tag" en el certificado).
     #[arg(long)]
     orden: String,
@@ -283,7 +283,10 @@ fn plantilla(json: bool, c: ComandoPlantilla) -> Result<()> {
 
 fn preparar_cmd(json: bool, a: ArgsPreparar) -> std::result::Result<(), Fallo> {
     let mut log = registro(json);
-    let plantilla = cargar_plantilla(&a.plantilla)?;
+    let plantilla = match &a.plantilla {
+        Some(ruta) => cargar_plantilla(ruta)?,
+        None => Plantilla::predeterminada(),
+    };
     let trabajo = Trabajo {
         orden_trabajo: a.orden.trim().to_string(),
         etiqueta_activo: a.etiqueta.clone(),
