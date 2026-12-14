@@ -31,7 +31,7 @@ jobs:
       ultima_sha: ${{ steps.publicar.outputs.ultima_sha }}
       adjuntar: ${{ steps.revisar.outputs.adjuntar }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: Etiquetas y publicaciones
