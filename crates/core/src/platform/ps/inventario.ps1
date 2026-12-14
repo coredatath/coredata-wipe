@@ -88,6 +88,7 @@ if ($particionC) { $discoSistema = [uint32]$particionC.DiskNumber }
     modelo                     = "$($cs.Model)".Trim()
     serial                     = "$($csp.IdentifyingNumber)".Trim()
     uuid                       = "$($csp.UUID)".Trim()
+    placa_serial               = "$(Intentar { (Get-CimInstance Win32_BaseBoard).SerialNumber })".Trim()
     bios                       = ("$($bios.Manufacturer) $($bios.SMBIOSBIOSVersion)").Trim()
     cpu                        = "$cpu".Trim()
     ram_bytes                  = [uint64]$ram

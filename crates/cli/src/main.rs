@@ -10,6 +10,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use clap::{Args, Parser, Subcommand};
+use coredata_wipe_core::identidad::{Identidad, TipoIdentidad};
 use coredata_wipe_core::job::{normalizar_serial, Trabajo};
 use coredata_wipe_core::platform::{self, EstadoTrabajo};
 use coredata_wipe_core::preflight::{self, Diagnostico, Inventario, Nivel};
@@ -88,9 +89,14 @@ struct ArgsPreparar {
     /// Orden de trabajo (aparece como "Tag" en el certificado).
     #[arg(long)]
     orden: String,
-    /// Serial del equipo; debe coincidir con el real.
-    #[arg(long)]
+    /// Serial del equipo. Si el firmware lo reporta, debe coincidir; si no, se
+    /// usa solo en la hoja de vida y el certificado (puede omitirse).
+    #[arg(long, default_value = "")]
     serial: String,
+    /// Bloqueos que se omiten bajo responsabilidad del técnico, separados por
+    /// comas: sin_identidad, ram_insuficiente, arranque_indeterminado.
+    #[arg(long, value_delimiter = ',')]
+    omitir: Vec<String>,
     /// Carpeta del paquete de arranque (por defecto, `arranque` junto al ejecutable).
     #[arg(long)]
     paquete: Option<PathBuf>,
@@ -111,7 +117,7 @@ struct ArgsPreparar {
     /// Reinicia al terminar, tras estos segundos.
     #[arg(long, value_name = "SEGUNDOS")]
     reiniciar: Option<u32>,
-    /// Confirma sin preguntar (modo silencioso). El serial sigue siendo obligatorio.
+    /// Confirma sin preguntar (modo silencioso). Si el firmware reporta serial, `--serial` sigue siendo obligatorio.
     #[arg(long)]
     si: bool,
 }
@@ -287,14 +293,6 @@ fn preparar_cmd(json: bool, a: ArgsPreparar) -> std::result::Result<(), Fallo> {
         Some(ruta) => cargar_plantilla(ruta)?,
         None => Plantilla::predeterminada(),
     };
-    let trabajo = Trabajo {
-        orden_trabajo: a.orden.trim().to_string(),
-        etiqueta_activo: a.etiqueta.clone(),
-        serial_esperado: normalizar_serial(&a.serial),
-        destino: a.destino.clone(),
-        observaciones: a.observaciones.clone(),
-    };
-    trabajo.validar()?;
     log("Verificando el paquete de arranque (sumas SHA-256)...");
     let paquete = bootpkg::verificar(
         &a.paquete
@@ -310,13 +308,31 @@ fn preparar_cmd(json: bool, a: ArgsPreparar) -> std::result::Result<(), Fallo> {
         (Some(_), Some(ruta)) => serde_json::from_str(&leer(ruta)?).map_err(Error::from)?,
         _ => platform::inventario()?,
     };
-    let diag = preflight::evaluar(&inventario, Some(&trabajo.serial_esperado));
+    let identidad = Identidad::de_inventario(&inventario);
+    let serial = normalizar_serial(&a.serial);
+    let trabajo = Trabajo {
+        orden_trabajo: a.orden.trim().to_string(),
+        etiqueta_activo: a.etiqueta.clone(),
+        serial_manual: identidad.tipo != TipoIdentidad::Serial && !serial.is_empty(),
+        serial_esperado: serial,
+        destino: a.destino.clone(),
+        observaciones: a.observaciones.clone(),
+    };
+    trabajo.validar()?;
+    let diag = preflight::evaluar_omitiendo(&inventario, Some(&trabajo.serial_esperado), &a.omitir);
     mostrar_diagnostico(json, &inventario, &diag);
     if !diag.apto {
         if a.simular.is_some() {
             log("Simulación: se continúa a pesar de los bloqueos para revisar los archivos.");
         } else {
-            return Err(Error::Bloqueado(resumen_bloqueos(&diag)).into());
+            let mut texto = resumen_bloqueos(&diag);
+            if diag.solo_bloqueos_omitibles() {
+                texto.push_str(&format!(
+                    " | Se pueden omitir con --omitir {}",
+                    diag.bloqueos_omitibles().join(",")
+                ));
+            }
+            return Err(Error::Bloqueado(texto).into());
         }
     }
 
@@ -338,14 +354,18 @@ fn preparar_cmd(json: bool, a: ArgsPreparar) -> std::result::Result<(), Fallo> {
     }
 
     if !a.si {
+        let (que, valor) = identidad.confirmacion(&inventario);
         let advertencia = format!(
             "\nATENCIÓN: al reiniciar se BORRARÁN DE FORMA IRREVERSIBLE todos los discos internos de\n\
-             {} {} (serial {}). Los discos USB no se tocan.\n\
-             Escriba el serial del equipo para confirmar: ",
-            inventario.fabricante, inventario.modelo, inventario.serial
+             {} {} ({}). Los discos USB no se tocan.\n\
+             Escriba el {que} ({valor}) para confirmar: ",
+            inventario.fabricante,
+            inventario.modelo,
+            identidad.descripcion()
         );
         let escrito = preguntar(&advertencia);
-        if !normalizar_serial(&escrito).eq_ignore_ascii_case(&normalizar_serial(&inventario.serial))
+        if valor.is_empty()
+            || !normalizar_serial(&escrito).eq_ignore_ascii_case(&normalizar_serial(&valor))
         {
             return Err(Fallo::Cancelado);
         }

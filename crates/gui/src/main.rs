@@ -15,6 +15,7 @@ use std::cell::RefCell;
 use std::path::{Path, PathBuf};
 
 use coredata_wipe_core::bootpkg::{self, PaqueteArranque};
+use coredata_wipe_core::identidad::{Identidad, TipoIdentidad};
 use coredata_wipe_core::informe_pdf;
 use coredata_wipe_core::job::{normalizar_serial, Trabajo};
 use coredata_wipe_core::platform::{self, EstadoTrabajo};
@@ -39,6 +40,8 @@ struct Estado {
     diagnostico: Option<Diagnostico>,
     paquete: Option<PaqueteArranque>,
     informe_pdf: Option<PathBuf>,
+    /// Bloqueos omitidos por el técnico.
+    omitir: Vec<String>,
 }
 
 thread_local! {
@@ -413,10 +416,10 @@ fn mostrar_diagnostico(ui: &AppWindow, inv: &Inventario, d: &Diagnostico) {
     ui.set_apto(d.apto);
     ui.set_veredicto(s(if d.apto {
         format!(
-            "{} {} con serial {}. {}.",
+            "{} {} · verificación antes de borrar: {}. {}.",
             inv.fabricante,
             inv.modelo,
-            inv.serial,
+            Identidad::de_inventario(inv).descripcion(),
             d.compatibilidad.descripcion()
         )
     } else {
@@ -442,6 +445,45 @@ fn obtener_inventario(demo: bool) -> coredata_wipe_core::Result<Inventario> {
     }
 }
 
+/// Evalúa el inventario guardado con los bloqueos omitidos y actualiza la vista.
+fn aplicar_diagnostico(ui: &AppWindow) {
+    let Some((inv, omitir)) = con_estado(|e| e.inventario.clone().map(|i| (i, e.omitir.clone())))
+    else {
+        return;
+    };
+    let base = preflight::evaluar(&inv, None);
+    let d = preflight::evaluar_omitiendo(&inv, None, &omitir);
+    let omitibles = if omitir.is_empty() {
+        base.bloqueos_omitibles()
+    } else {
+        omitir.clone()
+    };
+    ui.set_puede_omitir(base.solo_bloqueos_omitibles() || !omitir.is_empty());
+    ui.set_omitir_texto(s(format!(
+        "Se omitirá: {}. Quedará registrado en la hoja de vida.",
+        omitibles
+            .iter()
+            .map(|c| match c.as_str() {
+                "sin_identidad" => "la verificación de identidad del equipo en el arranque",
+                "ram_insuficiente" =>
+                    "el mínimo de RAM (si ShredOS no arranca, el equipo vuelve a Windows)",
+                "arranque_indeterminado" =>
+                    "la comprobación de Secure Boot (si no arranca, el equipo vuelve a Windows)",
+                otro => otro,
+            })
+            .collect::<Vec<_>>()
+            .join("; ")
+    )));
+    let id = Identidad::de_inventario(&inv);
+    let (etiqueta, valor) = id.confirmacion(&inv);
+    ui.set_serial_obligatorio(id.tipo == TipoIdentidad::Serial);
+    ui.set_identidad_texto(s(id.descripcion()));
+    ui.set_confirmacion_etiqueta(s(etiqueta));
+    ui.set_confirmacion_valor(s(valor));
+    mostrar_diagnostico(ui, &inv, &d);
+    con_estado(|e| e.diagnostico = Some(d));
+}
+
 fn diagnosticar(ui: &AppWindow) {
     ui.set_diagnosticando(true);
     mensaje(ui, "", false);
@@ -454,12 +496,12 @@ fn diagnosticar(ui: &AppWindow) {
             ui.set_diagnosticando(false);
             match r {
                 Ok(inv) => {
-                    let d = preflight::evaluar(&inv, None);
-                    mostrar_diagnostico(&ui, &inv, &d);
                     con_estado(|e| {
                         e.inventario = Some(inv);
-                        e.diagnostico = Some(d);
+                        e.omitir.clear();
                     });
+                    ui.set_omitir_bloqueos(false);
+                    aplicar_diagnostico(&ui);
                 }
                 Err(e) => {
                     ui.set_diagnostico_listo(false);
@@ -478,10 +520,18 @@ fn trabajo_de_formulario(ui: &AppWindow) -> coredata_wipe_core::Result<Trabajo> 
         let t = x.trim().to_string();
         (!t.is_empty()).then_some(t)
     };
+    let serial = normalizar_serial(&ui.get_t_serial());
+    let por_serial = con_estado(|e| {
+        e.inventario
+            .as_ref()
+            .map(|i| Identidad::de_inventario(i).tipo == TipoIdentidad::Serial)
+    })
+    .unwrap_or(true);
     let t = Trabajo {
         orden_trabajo: ui.get_t_orden().trim().to_string(),
         etiqueta_activo: opcional(ui.get_t_etiqueta()),
-        serial_esperado: normalizar_serial(&ui.get_t_serial()),
+        serial_manual: !por_serial && !serial.is_empty(),
+        serial_esperado: serial,
         destino: opcional(ui.get_t_destino()),
         observaciones: opcional(ui.get_t_observaciones()),
     };
@@ -500,7 +550,8 @@ fn generar_informe(ui: &AppWindow) -> coredata_wipe_core::Result<PathBuf> {
         )
     });
     let inv = inv.ok_or_else(|| Error::Trabajo("primero revise el equipo".into()))?;
-    let diag = preflight::evaluar(&inv, Some(&trabajo.serial_esperado));
+    let omitir = con_estado(|e| e.omitir.clone());
+    let diag = preflight::evaluar_omitiendo(&inv, Some(&trabajo.serial_esperado), &omitir);
     let pdf = informe_pdf::generar(&informe_pdf::DatosInforme {
         plantilla: &plantilla,
         trabajo: &trabajo,
@@ -574,6 +625,7 @@ fn preparar_equipo(ui: &AppWindow) {
             paquete.ok_or_else(|| Error::Paquete("no se encontró el sistema de borrado".into()))?;
         Ok((plantilla, trabajo, inv, paquete, demo))
     })();
+    let omitir = con_estado(|e| e.omitir.clone());
     let (plantilla, trabajo, inv_inicial, paquete, demo) = match datos {
         Ok(d) => d,
         Err(e) => {
@@ -599,7 +651,7 @@ fn preparar_equipo(ui: &AppWindow) {
             } else {
                 platform::inventario()?
             };
-            let diag = preflight::evaluar(&inv, Some(&trabajo.serial_esperado));
+            let diag = preflight::evaluar_omitiendo(&inv, Some(&trabajo.serial_esperado), &omitir);
             if !diag.apto {
                 return Err(Error::Bloqueado(
                     diag.bloqueos()
@@ -804,9 +856,10 @@ fn resumen_confirmacion(ui: &AppWindow) {
     }
     filas.push(dato("Orden de trabajo", ui.get_t_orden().to_string()));
     if let Some(inv) = &inv {
+        filas.push(dato("Equipo", format!("{} {}", inv.fabricante, inv.modelo)));
         filas.push(dato(
-            "Equipo",
-            format!("{} {} · serial {}", inv.fabricante, inv.modelo, inv.serial),
+            "Verificación antes de borrar",
+            Identidad::de_inventario(inv).descripcion(),
         ));
         let internos: Vec<_> = inv
             .discos
@@ -847,7 +900,7 @@ fn ir(ui: &AppWindow, destino: i32) {
             if !ui.get_apto() {
                 return;
             }
-            if ui.get_t_serial().is_empty() {
+            if ui.get_t_serial().is_empty() && ui.get_serial_obligatorio() {
                 ui.set_t_serial(ui.get_serial_detectado());
             }
         }
@@ -1139,13 +1192,26 @@ fn main() -> Result<(), slint::PlatformError> {
     let d = ui.as_weak();
     ui.on_serial_confirmacion_editado(move |texto| {
         let Some(ui) = d.upgrade() else { return };
-        let detectado =
-            con_estado(|e| e.inventario.as_ref().map(|i| i.serial.clone())).unwrap_or_default();
         let a = normalizar_serial(&texto);
-        let coincide = !a.is_empty()
-            && a.eq_ignore_ascii_case(&normalizar_serial(&detectado))
-            && a.eq_ignore_ascii_case(&normalizar_serial(&ui.get_t_serial()));
+        let esperado = normalizar_serial(&ui.get_confirmacion_valor());
+        let mut coincide = !a.is_empty() && a.eq_ignore_ascii_case(&esperado);
+        if ui.get_serial_obligatorio() {
+            coincide = coincide && a.eq_ignore_ascii_case(&normalizar_serial(&ui.get_t_serial()));
+        }
         ui.set_c_serial_coincide(coincide);
+    });
+
+    let d = ui.as_weak();
+    ui.on_omitir_cambiado(move |activo| {
+        let Some(ui) = d.upgrade() else { return };
+        let omitibles = con_estado(|e| {
+            e.inventario
+                .as_ref()
+                .map(|i| preflight::evaluar(i, None).bloqueos_omitibles())
+                .unwrap_or_default()
+        });
+        con_estado(|e| e.omitir = if activo { omitibles } else { Vec::new() });
+        aplicar_diagnostico(&ui);
     });
 
     let d = ui.as_weak();

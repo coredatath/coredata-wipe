@@ -12,6 +12,7 @@
 pub mod bootpkg;
 pub mod error;
 pub mod grub;
+pub mod identidad;
 pub mod informe_pdf;
 pub mod job;
 pub mod jpeg;

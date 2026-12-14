@@ -49,7 +49,7 @@ The boot chain uses Debian's signed shim, GRUB and kernel. It therefore works on
 
 ## Safeguards
 
-- The serial number is checked twice: when the job is prepared, and again inside ShredOS against the SMBIOS serial before erasing. On mismatch the machine powers off without erasing, and the next start goes back to Windows. Generic serials ("To be filled by O.E.M.", empty, all zeros) are rejected.
+- The machine identity is checked twice: when the job is prepared, and again inside ShredOS before erasing. It uses the first useful identifier among the SMBIOS system serial, the system UUID and the baseboard serial; generic values ("To be filled by O.E.M.", empty, all zeros) are skipped. On mismatch the machine powers off without erasing, and the next start goes back to Windows. If no identifier is usable, the technician can skip the check explicitly, and the pre-erasure report records it.
 - The technician must type the serial number and tick an explicit confirmation.
 - Secure Boot compatibility, BitLocker state, RAM (4 GB minimum) and free space are checked before anything is written.
 - The boot entry is one-time (`bootsequence`). If the erasure environment fails to start, the next restart returns to Windows.

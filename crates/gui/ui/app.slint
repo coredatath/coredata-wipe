@@ -280,6 +280,13 @@ export component AppWindow inherits Window {
     in-out property <string> t-destino;
     in-out property <string> t-observaciones;
     in property <string> serial-detectado;
+    in property <bool> serial-obligatorio: true;
+    in property <string> identidad-texto;
+    in property <string> confirmacion-etiqueta: "serial del equipo";
+    in property <string> confirmacion-valor;
+    in property <bool> puede-omitir;
+    in property <string> omitir-texto;
+    in-out property <bool> omitir-bloqueos;
     in property <string> informe-ruta;
 
     // Confirmar
@@ -312,6 +319,7 @@ export component AppWindow inherits Window {
     callback abrir-informe();
     callback abrir-carpeta-informes();
     callback serial-confirmacion-editado(string);
+    callback omitir-cambiado(bool);
     callback preparar();
     callback reiniciar-ahora();
     callback cancelar-reinicio();
@@ -916,6 +924,27 @@ export component AppWindow inherits Window {
                     if !root.diagnostico-listo && !root.diagnosticando: Rectangle {
                         vertical-stretch: 1;
                     }
+                    if root.puede-omitir && root.diagnostico-listo && !root.diagnosticando: Rectangle {
+                        background: Tema.ambar-fondo;
+                        border-radius: 8px;
+                        VerticalLayout {
+                            padding: 12px;
+                            spacing: 4px;
+                            CheckBox {
+                                text: "Continuar de todas formas, bajo mi responsabilidad";
+                                checked <=> root.omitir-bloqueos;
+                                toggled => {
+                                    root.omitir-cambiado(self.checked);
+                                }
+                            }
+                            Text {
+                                text: root.omitir-texto;
+                                font-size: 11px;
+                                color: Tema.texto;
+                                wrap: word-wrap;
+                            }
+                        }
+                    }
                     Pie {
                         Button {
                             text: "Atrás";
@@ -968,9 +997,10 @@ export component AppWindow inherits Window {
                             HorizontalLayout {
                                 spacing: 14px;
                                 Campo {
-                                    etiqueta: "Serial del equipo *";
+                                    etiqueta: root.serial-obligatorio ? "Serial del equipo *" : "Serial del equipo (opcional)";
                                     LineEdit {
                                         text <=> root.t-serial;
+                                        placeholder-text: root.serial-obligatorio ? "" : "Escríbalo desde la etiqueta del equipo";
                                     }
                                 }
                                 Campo {
@@ -982,7 +1012,9 @@ export component AppWindow inherits Window {
                                 }
                             }
                             Text {
-                                text: "Serial detectado: " + root.serial-detectado + ". El sistema de borrado lo vuelve a comprobar antes de empezar y apaga el equipo sin borrar si no coincide.";
+                                text: root.serial-obligatorio
+                                    ? "Serial detectado: " + root.serial-detectado + ". El sistema de borrado lo vuelve a comprobar antes de empezar y apaga el equipo sin borrar si no coincide."
+                                    : "El firmware no reporta un serial útil. Si lo escribe, aparece en la hoja de vida y en el certificado. Verificación antes de borrar: " + root.identidad-texto + ".";
                                 font-size: 11px;
                                 color: Tema.gris;
                                 wrap: word-wrap;
@@ -1043,7 +1075,7 @@ export component AppWindow inherits Window {
                         Button {
                             text: "Continuar";
                             primary: true;
-                            enabled: root.t-orden != "" && root.t-serial != "";
+                            enabled: root.t-orden != "" && (root.t-serial != "" || !root.serial-obligatorio);
                             clicked => {
                                 root.ir(4);
                             }
@@ -1078,7 +1110,7 @@ export component AppWindow inherits Window {
                             padding: 16px;
                             spacing: 10px;
                             Campo {
-                                etiqueta: "Escriba el serial del equipo (" + root.serial-detectado + ") para confirmar";
+                                etiqueta: "Escriba el " + root.confirmacion-etiqueta + " (" + root.confirmacion-valor + ") para confirmar";
                                 LineEdit {
                                     text <=> root.c-serial;
                                     edited(t) => {
@@ -1087,7 +1119,7 @@ export component AppWindow inherits Window {
                                 }
                             }
                             if root.c-serial != "" && !root.c-serial-coincide: Text {
-                                text: "El serial no coincide.";
+                                text: "No coincide con el " + root.confirmacion-etiqueta + ".";
                                 color: Tema.rojo;
                                 font-size: 12px;
                             }

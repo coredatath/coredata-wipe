@@ -455,7 +455,14 @@ pub fn generar(d: &DatosInforme) -> Vec<u8> {
             "Activo",
             t.etiqueta_activo.clone().unwrap_or_else(|| "—".into()),
         ),
-        ("Serial", inv.serial.clone()),
+        (
+            "Serial",
+            if t.serial_manual {
+                t.serial_esperado.clone()
+            } else {
+                inv.serial.clone()
+            },
+        ),
         ("Cliente", p.cliente.nombre.clone()),
     ];
     l.rect(MARGEN, l.y - 42.0, UTIL, 42.0, FONDO);
@@ -496,7 +503,17 @@ pub fn generar(d: &DatosInforme) -> Vec<u8> {
         "Fabricante y modelo",
         &format!("{} {}", inv.fabricante, inv.modelo),
     );
-    l.fila("Número de serie", &inv.serial);
+    l.fila(
+        "Número de serie",
+        &if t.serial_manual && !t.serial_esperado.trim().is_empty() {
+            format!(
+                "{} (escrito por el técnico; el firmware no lo reporta)",
+                t.serial_esperado.trim()
+            )
+        } else {
+            inv.serial.clone()
+        },
+    );
     l.fila("UUID", &inv.uuid);
     l.fila("Nombre en Windows", &inv.nombre_equipo);
     l.fila("Procesador", &inv.cpu);
@@ -822,6 +839,7 @@ mod tests {
             orden_trabajo: "OT-1".into(),
             etiqueta_activo: Some("A-9".into()),
             serial_esperado: "ABC123".into(),
+            serial_manual: false,
             destino: Some("Devolución".into()),
             observaciones: Some("Pantalla con rayón".into()),
         };

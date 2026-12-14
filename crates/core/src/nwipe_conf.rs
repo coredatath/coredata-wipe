@@ -111,6 +111,7 @@ mod tests {
             orden_trabajo: "OT-1".into(),
             etiqueta_activo: None,
             serial_esperado: "SN1".into(),
+            serial_manual: false,
             destino: None,
             observaciones: None,
         }

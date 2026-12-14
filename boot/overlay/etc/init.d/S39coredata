@@ -1,18 +1,33 @@
 #!/bin/sh
 # SPDX-FileCopyrightText: 2026 CoreData LLC
 # SPDX-License-Identifier: GPL-3.0-or-later
-# CoreData: verificación previa al borrado. Si el serial del equipo no coincide con el del trabajo, apaga sin borrar.
+# CoreData: verificación previa al borrado. Compara la identidad del equipo
+# (coredata_id=serial:X | uuid:X | placa:X | ninguna) con dmidecode y apaga sin borrar si no coincide.
 LOG=/nwipe_log_coredata_prewipe.txt
-expect=$(sed -n 's/.*coredata_serial=\([^ ]*\).*/\1/p' /proc/cmdline)
-actual=$(dmidecode -s system-serial-number 2>/dev/null | tr -d ' ')
-{ echo "[$(date '+%Y/%m/%d %H:%M:%S')] CoreData pre-wipe"; echo "Serial esperado: $expect"; echo "Serial detectado: $actual"
+id=$(sed -n 's/.*coredata_id=\([^ ]*\).*/\1/p' /proc/cmdline)
+tipo=${id%%:*}
+esperado=$(echo "${id#*:}" | tr 'a-z' 'A-Z')
+case "$tipo" in
+  serial)  actual=$(dmidecode -s system-serial-number 2>/dev/null) ;;
+  uuid)    actual=$(dmidecode -s system-uuid 2>/dev/null) ;;
+  placa)   actual=$(dmidecode -s baseboard-serial-number 2>/dev/null) ;;
+  ninguna) actual="" ;;
+  *)       tipo=invalido; actual="" ;;
+esac
+actual=$(echo "$actual" | head -n 1 | tr -d ' \t' | tr 'a-z' 'A-Z')
+{ echo "[$(date '+%Y/%m/%d %H:%M:%S')] CoreData pre-wipe"
+  echo "Identidad: $tipo"; echo "Esperado: $esperado"; echo "Detectado: $actual"
+  echo "Serial del sistema: $(dmidecode -s system-serial-number 2>/dev/null)"
+  echo "UUID del sistema: $(dmidecode -s system-uuid 2>/dev/null)"
   for d in /sys/class/nvme/nvme*; do [ -e "$d" ] && echo "NVMe $(basename $d): modelo=$(cat $d/model | xargs) serial=$(cat $d/serial | xargs)"; done
   nvme id-ctrl /dev/nvme0 -H 2>/dev/null | grep -i -A4 "sanicap" ; } > $LOG 2>&1
-if [ -z "$expect" ] || [ "$expect" != "$actual" ]; then
-  echo "SERIAL NO COINCIDE - SE CANCELA EL BORRADO Y SE APAGA" | tee -a $LOG > /dev/tty1
+if [ "$tipo" = "ninguna" ]; then
+  echo "Verificación de identidad omitida por el técnico al preparar el trabajo" >> $LOG
+elif [ "$tipo" = "invalido" ] || [ -z "$esperado" ] || [ "$esperado" != "$actual" ]; then
+  echo "LA IDENTIDAD DEL EQUIPO NO COINCIDE - SE CANCELA EL BORRADO Y SE APAGA" | tee -a $LOG > /dev/tty1
   sleep 5; poweroff -f
 fi
-echo "Serial verificado, continúa el borrado" >> $LOG
+[ "$tipo" != "ninguna" ] && echo "Identidad verificada, continúa el borrado" >> $LOG
 # Hoja de vida (informe previo en PDF) desde la partición CDWIPE a la RAM, para entregarla en la USB al final
 mkdir -p /tmp/cdwipe /tmp/coredata_informe
 for m in vfat nls_cp437 nls_ascii nls_iso8859_1; do modprobe $m 2>/dev/null; done

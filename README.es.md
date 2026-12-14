@@ -49,7 +49,7 @@ La cadena de arranque usa el shim, el GRUB y el kernel firmados de Debian. Por e
 
 ## Salvaguardas
 
-- El serial se comprueba dos veces: al preparar el trabajo y otra vez dentro de ShredOS, contra el serial SMBIOS, antes de borrar. Si no coincide, el equipo se apaga sin borrar y el siguiente arranque vuelve a Windows. Los seriales genéricos ("To be filled by O.E.M.", vacíos o solo ceros) se rechazan.
+- La identidad del equipo se comprueba dos veces: al preparar el trabajo y otra vez dentro de ShredOS antes de borrar. Se usa el primer identificador útil entre el serial SMBIOS del sistema, el UUID del sistema y el serial de la placa base; los valores genéricos ("To be filled by O.E.M.", vacíos o solo ceros) se descartan. Si no coincide, el equipo se apaga sin borrar y el siguiente arranque vuelve a Windows. Si ningún identificador sirve, el técnico puede omitir la verificación de forma explícita, y queda registrado en la hoja de vida.
 - El técnico debe escribir el serial y marcar una confirmación explícita.
 - Antes de escribir nada se revisan la compatibilidad con Secure Boot, el estado de BitLocker, la RAM (mínimo 4 GB) y el espacio libre.
 - La entrada de arranque es de un solo uso (`bootsequence`). Si el entorno de borrado no arranca, el siguiente reinicio vuelve a Windows.

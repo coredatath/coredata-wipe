@@ -4,6 +4,19 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-12-14
+
+### Added
+
+- Machine identity fallback. ShredOS verifies the first useful identifier before erasing: system serial, then system UUID, then baseboard serial. The kernel parameter is now `coredata_id=serial:…|uuid:…|placa:…|ninguna`.
+- Overridable blocks: missing identity, low RAM and undetermined Secure Boot state can be skipped by the technician with an explicit checkbox (`--omitir` on the command line). Skipped blocks are recorded in the pre-erasure report.
+- When the firmware reports no serial, the technician can type it from the device label. It goes to the report and to the certificate tag as `S/N …`.
+- `panic=10` on the kernel command line: if the erasure environment cannot start, the machine reboots back into Windows.
+
+### Changed
+
+- Confirmation asks for the serial number when the machine is identified by it, and for the Windows computer name otherwise.
+
 ## [0.2.2] - 2026-12-14
 
 ### Added
@@ -44,7 +57,8 @@ First public release, for testing.
 - Signed boot chain built from Debian 13 (shim, GRUB, Linux 6.12) and ShredOS 0.43.1.
 - Serial number check inside ShredOS before erasing.
 
-[Unreleased]: ../../compare/v0.2.2...HEAD
+[Unreleased]: ../../compare/v0.2.3...HEAD
+[0.2.3]: ../../releases/tag/v0.2.3
 [0.2.2]: ../../releases/tag/v0.2.2
 [0.2.1]: ../../releases/tag/v0.2.1
 [0.2.0]: ../../releases/tag/v0.2.0

@@ -6,7 +6,8 @@
 use base64::Engine;
 use serde::{Deserialize, Serialize};
 
-use crate::job::{normalizar_serial, serial_es_generico};
+use crate::identidad::{Identidad, TipoIdentidad};
+use crate::job::normalizar_serial;
 use crate::secureboot::{self, Compatibilidad};
 
 /// Inventario que devuelve `platform::inventario()` (PowerShell → JSON).
@@ -23,6 +24,8 @@ pub struct Inventario {
     pub modelo: String,
     pub serial: String,
     pub uuid: String,
+    /// Serial de la placa base (Win32_BaseBoard), identificador de respaldo.
+    pub placa_serial: String,
     pub bios: String,
     pub cpu: String,
     pub ram_bytes: u64,
@@ -91,7 +94,18 @@ pub struct Problema {
     pub nivel: Nivel,
     pub codigo: String,
     pub mensaje: String,
+    /// El técnico puede omitir este bloqueo bajo su responsabilidad.
+    #[serde(default)]
+    pub forzable: bool,
 }
+
+/// Bloqueos que el técnico puede omitir: si fallan, el equipo vuelve a Windows
+/// o se borra sin la verificación de identidad, nunca otro equipo por error.
+pub const OMITIBLES: [&str; 3] = [
+    "sin_identidad",
+    "ram_insuficiente",
+    "arranque_indeterminado",
+];
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Diagnostico {
@@ -104,6 +118,21 @@ const MB: u64 = 1024 * 1024;
 const GB: f64 = 1024.0 * 1024.0 * 1024.0;
 
 impl Diagnostico {
+    /// Códigos de los bloqueos que se pueden omitir.
+    pub fn bloqueos_omitibles(&self) -> Vec<String> {
+        self.bloqueos()
+            .iter()
+            .filter(|p| p.forzable)
+            .map(|p| p.codigo.clone())
+            .collect()
+    }
+
+    /// Hay bloqueos y todos se pueden omitir.
+    pub fn solo_bloqueos_omitibles(&self) -> bool {
+        let b = self.bloqueos();
+        !b.is_empty() && b.iter().all(|p| p.forzable)
+    }
+
     pub fn bloqueos(&self) -> Vec<&Problema> {
         self.problemas
             .iter()
@@ -112,8 +141,6 @@ impl Diagnostico {
     }
 }
 
-/// Evalúa el inventario. `serial_confirmado` es el serial que el técnico
-/// escribió (o recibió en la orden) para confirmar que es el equipo correcto.
 /// Explica qué hacer cuando C: no se puede reducir, según el archivo que lo impide.
 pub fn consejo_espacio(archivo: Option<&str>) -> String {
     let alternativa = format!(
@@ -142,13 +169,27 @@ pub fn consejo_espacio(archivo: Option<&str>) -> String {
     format!("{causa} (Archivo: {a}). {alternativa}")
 }
 
+/// Evalúa el inventario. `serial_confirmado` es el serial que el técnico
+/// escribió (o recibió en la orden) para confirmar que es el equipo correcto;
+/// solo se compara cuando el equipo se identifica por su serial.
 pub fn evaluar(inv: &Inventario, serial_confirmado: Option<&str>) -> Diagnostico {
+    evaluar_omitiendo(inv, serial_confirmado, &[])
+}
+
+/// Como [`evaluar`], pero los bloqueos omitibles cuyos códigos estén en
+/// `omitir` quedan como avisos.
+pub fn evaluar_omitiendo(
+    inv: &Inventario,
+    serial_confirmado: Option<&str>,
+    omitir: &[String],
+) -> Diagnostico {
     let mut p = Vec::new();
     let mut bloqueo = |codigo: &str, mensaje: String| {
         p.push(Problema {
             nivel: Nivel::Bloqueo,
             codigo: codigo.into(),
             mensaje,
+            forzable: OMITIBLES.contains(&codigo),
         })
     };
 
@@ -189,31 +230,37 @@ pub fn evaluar(inv: &Inventario, serial_confirmado: Option<&str>) -> Diagnostico
             ),
         );
     }
-    if serial_es_generico(&inv.serial) {
+    let identidad = Identidad::de_inventario(inv);
+    if identidad.tipo == TipoIdentidad::Ninguna {
         bloqueo(
-            "serial_generico",
-            if inv.serial.trim().is_empty() {
-                "El firmware no reporta número de serie (SMBIOS), así que no se puede verificar la identidad \
-                 del equipo en el arranque. En una máquina virtual, configure el serial en las opciones \
-                 SMBIOS (en Proxmox: Opciones → SMBIOS settings) y apáguela y enciéndala desde el hipervisor."
-                    .to_string()
-            } else {
-                format!(
-                    "El serial del equipo (\"{}\") es genérico; no se puede verificar la identidad del equipo en el arranque.",
-                    inv.serial
-                )
-            },
+            "sin_identidad",
+            "El equipo no reporta un serial, UUID ni serial de placa base que sirvan, así que el \
+             sistema de borrado no puede comprobar que arranca en este mismo equipo. Puede omitir \
+             este bloqueo: el borrado empezará en el equipo que arranque desde este disco. En una \
+             máquina virtual, configure el serial en SMBIOS (Proxmox: Opciones → SMBIOS settings) y \
+             apáguela y enciéndala desde el hipervisor."
+                .into(),
         );
     }
-    if let Some(conf) = serial_confirmado {
-        if !normalizar_serial(conf).eq_ignore_ascii_case(&normalizar_serial(&inv.serial)) {
-            bloqueo(
-                "serial_no_coincide",
-                format!(
-                    "El serial confirmado ({conf}) no coincide con el del equipo ({}).",
-                    inv.serial
-                ),
-            );
+    if identidad.tipo == TipoIdentidad::Serial {
+        if let Some(conf) = serial_confirmado {
+            if normalizar_serial(conf).is_empty() {
+                bloqueo(
+                    "serial_sin_confirmar",
+                    format!(
+                        "Escriba el serial del equipo ({}) para confirmar.",
+                        inv.serial
+                    ),
+                );
+            } else if !normalizar_serial(conf).eq_ignore_ascii_case(&identidad.valor) {
+                bloqueo(
+                    "serial_no_coincide",
+                    format!(
+                        "El serial confirmado ({conf}) no coincide con el del equipo ({}).",
+                        inv.serial
+                    ),
+                );
+            }
         }
     }
     if inv.disco_sistema.is_none() {
@@ -252,8 +299,26 @@ pub fn evaluar(inv: &Inventario, serial_confirmado: Option<&str>) -> Diagnostico
             nivel: Nivel::Aviso,
             codigo: codigo.into(),
             mensaje,
+            forzable: false,
         })
     };
+    if matches!(
+        identidad.tipo,
+        TipoIdentidad::Uuid | TipoIdentidad::PlacaBase
+    ) {
+        aviso(
+            "sin_serial",
+            format!(
+                "El firmware no reporta un serial útil{}. Antes de borrar se verificará el {}.",
+                if inv.serial.trim().is_empty() {
+                    String::new()
+                } else {
+                    format!(" (\"{}\")", inv.serial.trim())
+                },
+                identidad.descripcion()
+            ),
+        );
+    }
     if let Some(bl) = &inv.bitlocker {
         if bl.proteccion.eq_ignore_ascii_case("On") {
             aviso(
@@ -305,6 +370,12 @@ pub fn evaluar(inv: &Inventario, serial_confirmado: Option<&str>) -> Diagnostico
         );
     }
 
+    for x in p.iter_mut() {
+        if x.nivel == Nivel::Bloqueo && x.forzable && omitir.iter().any(|o| o == &x.codigo) {
+            x.nivel = Nivel::Aviso;
+            x.mensaje = format!("Omitido por el técnico: {}", x.mensaje);
+        }
+    }
     let apto = !p.iter().any(|x| x.nivel == Nivel::Bloqueo);
     Diagnostico {
         apto,
@@ -415,5 +486,37 @@ mod tests {
             .problemas
             .iter()
             .any(|p| p.codigo == "sin_espacio"));
+    }
+
+    #[test]
+    fn sin_serial_usa_uuid_o_permite_omitir() {
+        let mut inv = inventario_bueno();
+        inv.serial = String::new();
+        inv.uuid = "8C1F3A2B-0D4E-4F5A-9B6C-7D8E9F0A1B2C".into();
+        let d = evaluar(&inv, Some(""));
+        assert!(d.apto, "{:?}", d.problemas);
+        assert!(d.problemas.iter().any(|p| p.codigo == "sin_serial"));
+
+        inv.uuid = String::new();
+        let d = evaluar(&inv, Some(""));
+        assert!(!d.apto);
+        assert!(d.solo_bloqueos_omitibles());
+        assert_eq!(d.bloqueos_omitibles(), vec!["sin_identidad".to_string()]);
+        let d = evaluar_omitiendo(&inv, Some(""), &d.bloqueos_omitibles());
+        assert!(d.apto);
+        assert!(d
+            .problemas
+            .iter()
+            .any(|p| p.mensaje.starts_with("Omitido por el técnico")));
+    }
+
+    #[test]
+    fn serial_vacio_no_confirma_si_el_equipo_tiene_serial() {
+        let d = evaluar(&inventario_bueno(), Some(""));
+        assert!(d
+            .problemas
+            .iter()
+            .any(|p| p.codigo == "serial_sin_confirmar"));
+        assert!(!d.solo_bloqueos_omitibles());
     }
 }

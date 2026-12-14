@@ -50,7 +50,7 @@ The ShredOS start-up scripts are in `boot/overlay/etc/init.d`:
 - `S05coredata-modules`: loads the Debian kernel modules.
 - `S06coredata-sbstate`: records the Secure Boot and lockdown state for the logs.
 - `S39coredata`: runs before nwipe starts.
-  - Compares `coredata_serial=` from the kernel command line with `dmidecode -s system-serial-number`. If they differ, it powers off without erasing.
+  - Reads `coredata_id=` from the kernel command line (`serial:…`, `uuid:…`, `placa:…` or `ninguna`) and compares it, case-insensitively, with `dmidecode -s system-serial-number`, `system-uuid` or `baseboard-serial-number`. If they differ, it powers off without erasing. `ninguna` means the technician skipped the check.
   - Copies the pre-erasure report from the CDWIPE partition to RAM.
   - After the erasure, makes sure the report and the verification logs are copied to the USB stick together with the nwipe certificates.
 

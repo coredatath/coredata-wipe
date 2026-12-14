@@ -13,8 +13,14 @@ pub struct Trabajo {
     /// Etiqueta de activo del cliente (opcional).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub etiqueta_activo: Option<String>,
-    /// Serial del equipo que se espera borrar; ShredOS apaga sin borrar si no coincide.
+    /// Serial que escribe el técnico. Si el equipo se identifica por su serial,
+    /// debe coincidir con el del firmware. Si el firmware no lo reporta, puede ir
+    /// vacío o escribirse desde la etiqueta del equipo (ver `serial_manual`).
     pub serial_esperado: String,
+    /// El serial lo escribió el técnico porque el firmware no lo reporta; se
+    /// agrega a la etiqueta del certificado.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub serial_manual: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub destino: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -68,9 +74,9 @@ impl Trabajo {
             }
         }
         let serial = normalizar_serial(&self.serial_esperado);
-        if serial_es_generico(&serial) {
+        if !serial.is_empty() && serial_es_generico(&serial) {
             return Err(Error::Trabajo(format!(
-                "el serial \"{}\" es genérico o está vacío; no sirve para verificar el equipo",
+                "el serial \"{}\" es genérico; no sirve para identificar el equipo",
                 self.serial_esperado
             )));
         }
@@ -88,12 +94,19 @@ impl Trabajo {
 
     /// Texto de la línea "Tag:" del certificado de nwipe.
     pub fn etiqueta_certificado(&self) -> String {
-        match &self.etiqueta_activo {
-            Some(a) if !a.trim().is_empty() => {
-                format!("{} / ACTIVO {}", self.orden_trabajo.trim(), a.trim())
-            }
-            _ => self.orden_trabajo.trim().to_string(),
+        let mut e = self.orden_trabajo.trim().to_string();
+        if let Some(a) = self
+            .etiqueta_activo
+            .as_deref()
+            .filter(|a| !a.trim().is_empty())
+        {
+            e.push_str(&format!(" / ACTIVO {}", a.trim()));
         }
+        let serial = normalizar_serial(&self.serial_esperado);
+        if self.serial_manual && !serial.is_empty() {
+            e.push_str(&format!(" / S/N {serial}"));
+        }
+        e
     }
 }
 
@@ -106,6 +119,7 @@ mod tests {
             orden_trabajo: "OT-2026-0457".into(),
             etiqueta_activo: Some("RENT-0815".into()),
             serial_esperado: serial.into(),
+            serial_manual: false,
             destino: None,
             observaciones: None,
         }
@@ -122,7 +136,13 @@ mod tests {
     fn rechaza_seriales_genericos() {
         assert!(t("To be filled by O.E.M.").validar().is_err());
         assert!(t("0000000").validar().is_err());
-        assert!(t("").validar().is_err());
+        assert!(t("").validar().is_ok());
+        let mut m = t("SN 77");
+        m.serial_manual = true;
+        assert_eq!(
+            m.etiqueta_certificado(),
+            "OT-2026-0457 / ACTIVO RENT-0815 / S/N SN77"
+        );
         assert!(t("Default string").validar().is_err());
     }
 

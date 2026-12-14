@@ -46,6 +46,8 @@ pub struct InformePrevio<'a> {
     pub plantilla: PlantillaResumen<'a>,
     pub inventario: &'a Inventario,
     pub diagnostico: &'a Diagnostico,
+    /// Identificador que ShredOS compara antes de borrar.
+    pub identidad: &'a crate::identidad::Identidad,
     pub opciones_nwipe: String,
 }
 
@@ -78,14 +80,7 @@ pub fn construir(
     inventario: &Inventario,
     diagnostico: &Diagnostico,
 ) -> Result<Plan> {
-    // ShredOS compara el serial exacto (con mayúsculas) contra dmidecode: se usa
-    // el que reporta el firmware cuando coincide sin distinguir mayúsculas.
-    let mut corregido = trabajo.clone();
-    let real = crate::job::normalizar_serial(&inventario.serial);
-    if !real.is_empty() && real.eq_ignore_ascii_case(&trabajo.serial_esperado) {
-        corregido.serial_esperado = real;
-    }
-    let trabajo = &corregido;
+    let identidad = crate::identidad::Identidad::de_inventario(inventario);
     let mut e = Vec::new();
     for (origen, ruta) in paquete.archivos_esp() {
         e.push(Entrada {
@@ -98,7 +93,7 @@ pub fn construir(
         destino: Destino::Esp,
         ruta: r"EFI\debian\grub.cfg".into(),
         contenido: Contenido::Bytes(
-            grub::generar_grub_cfg(&plantilla.borrado, trabajo).into_bytes(),
+            grub::generar_grub_cfg(&plantilla.borrado, trabajo, &identidad).into_bytes(),
         ),
     });
     for (origen, ruta) in paquete.archivos_particion() {
@@ -150,6 +145,7 @@ pub fn construir(
         },
         inventario,
         diagnostico,
+        identidad: &identidad,
         opciones_nwipe: grub::opciones_nwipe(&plantilla.borrado),
     };
     let informe_json = serde_json::to_string_pretty(&informe)?;
