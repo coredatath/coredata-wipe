@@ -9,7 +9,6 @@ license = "GPL-3.0-or-later"
 authors = ["CoreData LLC <c@coredata.pro>"]
 homepage = "https://coredata.pro"
 repository = "https://github.com/coredatath/coredata-wipe"
-readme = "README.md"
 rust-version = "1.85"
 
 [workspace.dependencies]
