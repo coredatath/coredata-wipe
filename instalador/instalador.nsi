@@ -7,14 +7,14 @@
 Unicode true
 ManifestDPIAware true
 RequestExecutionLevel admin
-SetCompressor /SOLID zlib
+SetCompressor lzma
 
 !include "MUI2.nsh"
 !include "x64.nsh"
 !include "LogicLib.nsh"
 
 !ifndef VERSION
-  !define VERSION "0.2.3"
+  !define VERSION "0.3.0"
 !endif
 !define PRODUCTO "CoreData Wipe"
 !define EMPRESA "CoreData LLC"
@@ -68,7 +68,10 @@ Section "CoreData Wipe" SecPrincipal
   File "AVISO.txt"
   RMDir /r "$INSTDIR\arranque"
   SetOutPath "$INSTDIR\arranque"
+  ; El sistema de borrado ya viene comprimido: volver a comprimirlo solo hace más lenta la instalación
+  SetCompress off
   File /r "arranque\*"
+  SetCompress auto
   SetOutPath "$INSTDIR\Licencias"
   File /r "Licencias\*"
   SetOutPath "$INSTDIR"
@@ -92,7 +95,7 @@ Section "CoreData Wipe" SecPrincipal
   WriteRegStr HKLM "${CLAVE_DESINSTALAR}" "QuietUninstallString" '"$INSTDIR\Desinstalar.exe" /S'
   WriteRegDWORD HKLM "${CLAVE_DESINSTALAR}" "NoModify" 1
   WriteRegDWORD HKLM "${CLAVE_DESINSTALAR}" "NoRepair" 1
-  WriteRegDWORD HKLM "${CLAVE_DESINSTALAR}" "EstimatedSize" 320000
+  WriteRegDWORD HKLM "${CLAVE_DESINSTALAR}" "EstimatedSize" 85000
 SectionEnd
 
 Section "Uninstall"

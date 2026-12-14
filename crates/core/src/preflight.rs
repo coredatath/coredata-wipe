@@ -40,6 +40,8 @@ pub struct Inventario {
     pub disco_libre_bytes: u64,
     /// Archivo que impide reducir C:, según el evento 259 de defrag.
     pub c_archivo_bloqueo: Option<String>,
+    /// Milisegundos de cada parte del inventario (para el registro).
+    pub tiempos_ms: std::collections::BTreeMap<String, u64>,
     pub bitlocker: Option<BitLocker>,
     pub discos: Vec<Disco>,
     pub bateria: Option<Bateria>,
@@ -424,7 +426,7 @@ mod tests {
     #[test]
     fn bloquea_por_serial_ram_y_secured_core() {
         let mut inv = inventario_bueno();
-        inv.ram_bytes = 2 * 1024 * MB;
+        inv.ram_bytes = 1024 * MB;
         let db = std::fs::read(format!(
             "{}/tests/fixtures/db_securedcore.bin",
             env!("CARGO_MANIFEST_DIR")

@@ -51,7 +51,7 @@ The boot chain uses Debian's signed shim, GRUB and kernel. It therefore works on
 
 - The machine identity is checked twice: when the job is prepared, and again inside ShredOS before erasing. It uses the first useful identifier among the SMBIOS system serial, the system UUID and the baseboard serial; generic values ("To be filled by O.E.M.", empty, all zeros) are skipped. On mismatch the machine powers off without erasing, and the next start goes back to Windows. If no identifier is usable, the technician can skip the check explicitly, and the pre-erasure report records it.
 - The technician must type the serial number and tick an explicit confirmation.
-- Secure Boot compatibility, BitLocker state, RAM (4 GB minimum) and free space are checked before anything is written.
+- Secure Boot compatibility, BitLocker state, RAM (2 GB minimum) and free space are checked before anything is written.
 - The boot entry is one-time (`bootsequence`). If the erasure environment fails to start, the next restart returns to Windows.
 - USB disks are never erased (`--nousb`).
 
@@ -61,7 +61,7 @@ The boot chain uses Debian's signed shim, GRUB and kernel. It therefore works on
 |---|---|
 | Windows | Windows 10 or 11, 64-bit, UEFI mode, GPT system disk |
 | Secure Boot | Off, or on with the Microsoft UEFI CA 2011 or 2023 in `db` |
-| Memory | 4 GB or more (ShredOS runs entirely in RAM) |
+| Memory | 2 GB or more (the erasure environment runs entirely in RAM) |
 | Disk | C: must be able to shrink by about 600 MB |
 | Certificates | A FAT32 or exFAT USB stick connected during the erasure |
 

@@ -3,6 +3,10 @@
 # Inventario del equipo para el diagnóstico y la hoja de vida.
 # Devuelve un objeto JSON con los campos de preflight::Inventario.
 function Intentar([scriptblock]$Bloque) { try { & $Bloque } catch { $null } }
+# Tiempo de cada parte, para encontrar lo lento en el registro
+$reloj = [Diagnostics.Stopwatch]::StartNew()
+$tiempos = [ordered]@{}
+function Marca([string]$Nombre) { $tiempos[$Nombre] = $reloj.ElapsedMilliseconds; $reloj.Restart() }
 
 $identidad = [Security.Principal.WindowsIdentity]::GetCurrent()
 $esAdmin = (New-Object Security.Principal.WindowsPrincipal($identidad)).IsInRole(
@@ -12,6 +16,7 @@ $esAdmin = (New-Object Security.Principal.WindowsPrincipal($identidad)).IsInRole
 $firmware = "$env:firmware_type"
 $secureBoot = Intentar { Confirm-SecureBootUEFI }
 $db = Intentar { [Convert]::ToBase64String((Get-SecureBootUEFI -Name db).Bytes) }
+Marca '01_secure_boot'
 
 $cs   = Get-CimInstance Win32_ComputerSystem
 $csp  = Get-CimInstance Win32_ComputerSystemProduct
@@ -19,23 +24,32 @@ $bios = Get-CimInstance Win32_BIOS
 $os   = Get-CimInstance Win32_OperatingSystem
 $cpu  = (Get-CimInstance Win32_Processor | Select-Object -First 1).Name
 $ram  = (Get-CimInstance Win32_PhysicalMemory | Measure-Object -Property Capacity -Sum).Sum
+$placa = "$(Intentar { (Get-CimInstance Win32_BaseBoard | Select-Object -First 1).SerialNumber })".Trim()
+Marca '02_equipo'
 
 $particionC = Intentar { Get-Partition -DriveLetter C }
 $volumenC   = Intentar { Get-Volume -DriveLetter C }
-$soportado  = Intentar { Get-PartitionSupportedSize -DriveLetter C }
-$reducible = 0
-if ($particionC -and $soportado) { $reducible = [uint64]($particionC.Size - $soportado.SizeMin) }
+$cdwipe = [bool](Intentar { Get-Volume -FileSystemLabel $Params.etiqueta -ErrorAction Stop })
 $libreDisco = 0
 if ($particionC) { $libreDisco = [uint64](Intentar { (Get-Disk -Number $particionC.DiskNumber).LargestFreeExtent }) }
-# Si C: casi no se puede reducir, el evento 259 de defrag dice qué archivo lo impide
+Marca '03_particiones'
+# Calcular cuánto se puede reducir C: obliga a Windows a analizar todo el volumen (lento).
+# Solo se hace si la partición no existe y no hay espacio sin asignar suficiente.
+$reducible = 0
 $archivoBloqueo = $null
-if ($reducible -lt 700MB) {
-    $evento = Intentar { Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = 'Microsoft-Windows-Defrag'; Id = 259 } -MaxEvents 1 -ErrorAction Stop }
-    if ($evento) {
-        $m = [regex]::Match($evento.Message, '\\[^\r\n]*?::\$[A-Za-z_]+')
-        if ($m.Success) { $archivoBloqueo = $m.Value }
+if (-not $cdwipe -and $libreDisco -lt ($Params.tamano_mb + 2) * 1MB) {
+    $soportado = Intentar { Get-PartitionSupportedSize -DriveLetter C }
+    if ($particionC -and $soportado) { $reducible = [uint64]($particionC.Size - $soportado.SizeMin) }
+    # Si C: casi no se puede reducir, el evento 259 de defrag dice qué archivo lo impide
+    if ($reducible -lt 700MB) {
+        $evento = Intentar { Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = 'Microsoft-Windows-Defrag'; Id = 259 } -MaxEvents 1 -ErrorAction Stop }
+        if ($evento) {
+            $m = [regex]::Match($evento.Message, '\\[^\r\n]*?::\$[A-Za-z_]+')
+            if ($m.Success) { $archivoBloqueo = $m.Value }
+        }
     }
 }
+Marca '04_reducir_c'
 
 $bitlocker = $null
 $bl = Intentar { Get-BitLockerVolume -MountPoint 'C:' }
@@ -47,6 +61,7 @@ if ($bl) {
         tiene_clave_recuperacion = [bool]($bl.KeyProtector | Where-Object { "$($_.KeyProtectorType)" -eq 'RecoveryPassword' })
     }
 }
+Marca '05_bitlocker'
 
 $discos = @(Get-PhysicalDisk | Sort-Object { [int]$_.DeviceId } | ForEach-Object {
     [ordered]@{
@@ -59,6 +74,7 @@ $discos = @(Get-PhysicalDisk | Sort-Object { [int]$_.DeviceId } | ForEach-Object
         salud        = "$($_.HealthStatus)"
     }
 })
+Marca '06_discos'
 
 $bateria = $null
 $bat = Intentar { Get-CimInstance Win32_Battery | Select-Object -First 1 }
@@ -74,7 +90,7 @@ if ($bat) {
     }
 }
 
-$cdwipe = [bool](Intentar { Get-Volume -FileSystemLabel $Params.etiqueta -ErrorAction Stop })
+Marca '07_bateria'
 
 $discoSistema = $null
 if ($particionC) { $discoSistema = [uint32]$particionC.DiskNumber }
@@ -88,7 +104,7 @@ if ($particionC) { $discoSistema = [uint32]$particionC.DiskNumber }
     modelo                     = "$($cs.Model)".Trim()
     serial                     = "$($csp.IdentifyingNumber)".Trim()
     uuid                       = "$($csp.UUID)".Trim()
-    placa_serial               = "$(Intentar { (Get-CimInstance Win32_BaseBoard).SerialNumber })".Trim()
+    placa_serial               = $placa
     bios                       = ("$($bios.Manufacturer) $($bios.SMBIOSBIOSVersion)").Trim()
     cpu                        = "$cpu".Trim()
     ram_bytes                  = [uint64]$ram
@@ -104,4 +120,5 @@ if ($particionC) { $discoSistema = [uint32]$particionC.DiskNumber }
     discos                     = $discos
     bateria                    = $bateria
     particion_cdwipe_existente = $cdwipe
+    tiempos_ms                 = $tiempos
 } | ConvertTo-Json -Depth 5 -Compress

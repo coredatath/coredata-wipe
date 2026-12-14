@@ -100,7 +100,7 @@ pub fn inventario() -> Result<Inventario> {
     let v = powershell::ejecutar(
         "inventario",
         powershell::INVENTARIO,
-        json!({ "etiqueta": crate::ETIQUETA_PARTICION }),
+        json!({ "etiqueta": crate::ETIQUETA_PARTICION, "tamano_mb": crate::TAMANO_PARTICION_MB }),
     )?;
     campo(v, "inventario")
 }

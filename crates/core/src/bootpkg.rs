@@ -88,6 +88,49 @@ pub fn sha256_archivo(ruta: &Path) -> Result<String> {
 
 /// Verifica que el paquete esté completo y que todas las sumas coincidan.
 pub fn verificar(raiz: &Path) -> Result<PaqueteArranque> {
+    verificar_interno(raiz, true)
+}
+
+/// Huella barata del paquete: contenido de SHA256SUMS más tamaño y fecha de cada archivo.
+fn huella(raiz: &Path) -> Result<String> {
+    let sumas_ruta = raiz.join("SHA256SUMS");
+    let sumas = std::fs::read_to_string(&sumas_ruta).map_err(|e| Error::io(&sumas_ruta, e))?;
+    let mut h = Sha256::new();
+    h.update(sumas.as_bytes());
+    for linea in sumas.lines() {
+        if let Some((_, rel)) = linea.trim().split_once(char::is_whitespace) {
+            let rel = rel.trim().trim_start_matches('*').trim_start_matches("./");
+            let ruta = rel.split('/').fold(raiz.to_path_buf(), |p, s| p.join(s));
+            let m = std::fs::metadata(&ruta).map_err(|e| Error::io(&ruta, e))?;
+            let fecha = m
+                .modified()
+                .ok()
+                .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+                .map(|d| d.as_secs())
+                .unwrap_or(0);
+            h.update(format!("{rel}|{}|{fecha}\n", m.len()).as_bytes());
+        }
+    }
+    Ok(hex::encode(h.finalize()))
+}
+
+/// Como [`verificar`], pero si el paquete no cambió desde la última verificación
+/// completa (según `cache`), no vuelve a calcular las sumas SHA-256. Para abrir la
+/// aplicación rápido; antes de preparar se usa [`verificar`].
+pub fn verificar_con_cache(raiz: &Path, cache: &Path) -> Result<PaqueteArranque> {
+    let h = huella(raiz)?;
+    if std::fs::read_to_string(cache).ok().as_deref() == Some(h.as_str()) {
+        return verificar_interno(raiz, false);
+    }
+    let pk = verificar(raiz)?;
+    if let Some(dir) = cache.parent() {
+        let _ = std::fs::create_dir_all(dir);
+    }
+    let _ = std::fs::write(cache, h);
+    Ok(pk)
+}
+
+fn verificar_interno(raiz: &Path, comprobar_sumas: bool) -> Result<PaqueteArranque> {
     let sumas_ruta = raiz.join("SHA256SUMS");
     let sumas = std::fs::read_to_string(&sumas_ruta).map_err(|e| Error::io(&sumas_ruta, e))?;
     let mut listados = Vec::new();
@@ -106,8 +149,11 @@ pub fn verificar(raiz: &Path) -> Result<PaqueteArranque> {
             )));
         }
         let ruta = rel.split('/').fold(raiz.to_path_buf(), |p, s| p.join(s));
-        let real = sha256_archivo(&ruta)?;
-        if !real.eq_ignore_ascii_case(hash) {
+        if !comprobar_sumas {
+            if !ruta.is_file() {
+                return Err(Error::Paquete(format!("falta {rel}")));
+            }
+        } else if !sha256_archivo(&ruta)?.eq_ignore_ascii_case(hash) {
             return Err(Error::Paquete(format!(
                 "la suma SHA-256 de {rel} no coincide; el paquete está dañado o fue modificado"
             )));
@@ -181,6 +227,25 @@ mod tests {
         let pk = verificar(&d).unwrap();
         assert_eq!(pk.version_shredos, "2025.11_32_x86-64_v0.43.1");
         assert_eq!(pk.archivos_particion().len(), 4);
+    }
+
+    #[test]
+    fn cache_evita_recalcular_y_detecta_cambios() {
+        let d = dir_temporal("cache");
+        paquete_falso(&d);
+        let cache = d.join("cache.txt");
+        verificar_con_cache(&d, &cache).unwrap();
+        assert!(cache.exists());
+        verificar_con_cache(&d, &cache).unwrap();
+        std::fs::write(
+            d.join("boot").join("initrd.img"),
+            b"alterado con otro largo",
+        )
+        .unwrap();
+        assert!(matches!(
+            verificar_con_cache(&d, &cache),
+            Err(Error::Paquete(_))
+        ));
     }
 
     #[test]

@@ -23,7 +23,8 @@ pub fn opciones_nwipe(b: &PerfilBorrado) -> String {
         b.rondas,
         b.verificacion.nwipe()
     );
-    if !b.blanqueo_final {
+    // Con el método de ceros, la pasada final de ceros repetiría la misma escritura
+    if !b.blanqueo_final || b.metodo == crate::template::Metodo::Zero {
         o.push_str(" --noblank");
     }
     o
@@ -52,6 +53,16 @@ menuentry "CoreData Wipe" {{
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn ceros_no_repite_la_pasada_final() {
+        let mut b = crate::template::Plantilla::ejemplo().borrado;
+        b.metodo = crate::template::Metodo::Zero;
+        b.blanqueo_final = true;
+        assert!(opciones_nwipe(&b).ends_with("--noblank"));
+        b.metodo = crate::template::Metodo::Random;
+        assert!(!opciones_nwipe(&b).contains("--noblank"));
+    }
     use crate::template::{Metodo, Verificacion};
 
     #[test]

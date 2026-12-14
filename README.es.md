@@ -51,7 +51,7 @@ La cadena de arranque usa el shim, el GRUB y el kernel firmados de Debian. Por e
 
 - La identidad del equipo se comprueba dos veces: al preparar el trabajo y otra vez dentro de ShredOS antes de borrar. Se usa el primer identificador útil entre el serial SMBIOS del sistema, el UUID del sistema y el serial de la placa base; los valores genéricos ("To be filled by O.E.M.", vacíos o solo ceros) se descartan. Si no coincide, el equipo se apaga sin borrar y el siguiente arranque vuelve a Windows. Si ningún identificador sirve, el técnico puede omitir la verificación de forma explícita, y queda registrado en la hoja de vida.
 - El técnico debe escribir el serial y marcar una confirmación explícita.
-- Antes de escribir nada se revisan la compatibilidad con Secure Boot, el estado de BitLocker, la RAM (mínimo 4 GB) y el espacio libre.
+- Antes de escribir nada se revisan la compatibilidad con Secure Boot, el estado de BitLocker, la RAM (mínimo 2 GB) y el espacio libre.
 - La entrada de arranque es de un solo uso (`bootsequence`). Si el entorno de borrado no arranca, el siguiente reinicio vuelve a Windows.
 - Las memorias USB nunca se borran (`--nousb`).
 
@@ -61,7 +61,7 @@ La cadena de arranque usa el shim, el GRUB y el kernel firmados de Debian. Por e
 |---|---|
 | Windows | Windows 10 u 11 de 64 bits, en modo UEFI, con disco de sistema GPT |
 | Secure Boot | Apagado, o activo con la Microsoft UEFI CA 2011 o 2023 en `db` |
-| Memoria | 4 GB o más (ShredOS corre completo en RAM) |
+| Memoria | 2 GB o más (el entorno de borrado corre completo en RAM) |
 | Disco | C: debe poder reducirse unos 600 MB |
 | Certificados | Una memoria USB en FAT32 o exFAT conectada durante el borrado |
 

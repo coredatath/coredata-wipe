@@ -42,4 +42,4 @@ pub const CARPETA_GRUB_CFG: &str = r"\EFI\debian";
 pub const TAMANO_PARTICION_MB: u64 = 512;
 
 /// RAM mínima para descomprimir el sistema de ShredOS en memoria.
-pub const RAM_MINIMA_GB: f64 = 4.0;
+pub const RAM_MINIMA_GB: f64 = 2.0;

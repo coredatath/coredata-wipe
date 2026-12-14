@@ -490,7 +490,27 @@ fn diagnosticar(ui: &AppWindow) {
     let demo = con_estado(|e| e.demo);
     let debil = ui.as_weak();
     std::thread::spawn(move || {
+        let inicio = std::time::Instant::now();
         let r = obtener_inventario(demo);
+        if let Ok(inv) = &r {
+            let partes: Vec<String> = inv
+                .tiempos_ms
+                .iter()
+                .map(|(k, v)| format!("{} {v} ms", k.get(3..).unwrap_or(k)))
+                .collect();
+            registrar_en_disco(
+                &format!(
+                    "Revisión del equipo en {:.1} s{}",
+                    inicio.elapsed().as_secs_f32(),
+                    if partes.is_empty() {
+                        String::new()
+                    } else {
+                        format!(" ({})", partes.join(", "))
+                    }
+                ),
+                0,
+            );
+        }
         let _ = slint::invoke_from_event_loop(move || {
             let Some(ui) = debil.upgrade() else { return };
             ui.set_diagnosticando(false);
@@ -569,7 +589,18 @@ fn generar_informe(ui: &AppWindow) -> coredata_wipe_core::Result<PathBuf> {
 }
 
 fn agregar_registro(ui: &AppWindow, texto: &str, tipo: i32) {
-    // Copia en disco para soporte remoto: %ProgramData%\CoreDataWipe\registro.log
+    registrar_en_disco(texto, tipo);
+    let m = ui.get_registro();
+    if let Some(v) = m.as_any().downcast_ref::<VecModel<LineaRegistro>>() {
+        v.push(LineaRegistro {
+            texto: s(texto),
+            tipo,
+        });
+    }
+}
+
+/// Copia en disco para soporte remoto: %ProgramData%\CoreDataWipe\registro.log
+fn registrar_en_disco(texto: &str, tipo: i32) {
     {
         use std::io::Write;
         let dir = platform::carpeta_datos();
@@ -586,13 +617,6 @@ fn agregar_registro(ui: &AppWindow, texto: &str, tipo: i32) {
                 chrono::Local::now().format("%Y-%m-%d %H:%M:%S")
             );
         }
-    }
-    let m = ui.get_registro();
-    if let Some(v) = m.as_any().downcast_ref::<VecModel<LineaRegistro>>() {
-        v.push(LineaRegistro {
-            texto: s(texto),
-            tipo,
-        });
     }
 }
 
@@ -645,6 +669,8 @@ fn preparar_equipo(ui: &AppWindow) {
     std::thread::spawn(move || {
         let log = |t: &str| registrar_desde_hilo(&debil, t.to_string(), 0);
         let resultado = (|| -> coredata_wipe_core::Result<(Option<String>, bool)> {
+            log("Verificando la integridad del sistema de borrado...");
+            let paquete = bootpkg::verificar(&paquete.raiz)?;
             log("Revisando el equipo de nuevo antes de modificarlo...");
             let inv = if demo {
                 inv_inicial
@@ -810,7 +836,8 @@ fn verificar_paquete(ui: &AppWindow) {
     let debil = ui.as_weak();
     std::thread::spawn(move || {
         let ruta = bootpkg::ruta_predeterminada();
-        let r = bootpkg::verificar(&ruta);
+        let cache = platform::carpeta_datos().join("paquete_verificado.txt");
+        let r = bootpkg::verificar_con_cache(&ruta, &cache);
         let _ = slint::invoke_from_event_loop(move || {
             let Some(ui) = debil.upgrade() else { return };
             match r {

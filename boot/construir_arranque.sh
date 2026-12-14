@@ -83,9 +83,25 @@ echo "==> 5/7 Agregando los scripts de CoreData"
 cp "$KIT"/overlay/etc/init.d/* "$WORK/root/etc/init.d/"
 chmod 755 "$WORK"/root/etc/init.d/S*coredata*
 
+echo "==> 5b/7 Quitando lo que el borrado no usa (recorte.txt)"
+ANTES=$(du -sm "$WORK/root" | cut -f1)
+(cd "$WORK/root" && grep -v '^\s*#' "$KIT/recorte.txt" | grep -v '^\s*$' | while read -r patron; do
+  for r in $patron; do [ -e "$r" ] || [ -L "$r" ] && rm -rf -- "$r"; done
+done)
+echo "    sistema de archivos: $ANTES MB -> $(du -sm "$WORK/root" | cut -f1) MB"
+# Las herramientas del borrado deben seguir teniendo todas sus librerías
+for b in usr/bin/nwipe usr/sbin/dmidecode usr/sbin/smartctl usr/sbin/hdparm usr/sbin/nvme bin/bash usr/bin/lsblk; do
+  [ -e "$WORK/root/$b" ] || continue
+  if chroot "$WORK/root" /usr/bin/ldd "/$b" 2>&1 | grep -q "not found"; then
+    echo "ERROR: a $b le falta una librería tras el recorte" >&2
+    chroot "$WORK/root" /usr/bin/ldd "/$b" | grep "not found" >&2
+    exit 1
+  fi
+done
+
 echo "==> 6/7 Empaquetando initrd.img (zstd)"
 mkdir -p "$OUT/EFI/CoreDataWipe" "$OUT/boot"
-(cd "$WORK/root" && find . | cpio -o -H newc --owner=0:0 --quiet) | zstd -T0 -6 -q -f -o "$OUT/boot/initrd.img"
+(cd "$WORK/root" && find . | cpio -o -H newc --owner=0:0 --quiet) | zstd -T0 -19 -q -f -o "$OUT/boot/initrd.img"
 cp "$WORK/deb/x/usr/lib/shim/shimx64.efi.signed" "$OUT/EFI/CoreDataWipe/shimx64.efi"
 cp "$WORK/deb/x/usr/lib/grub/x86_64-efi-signed/grubx64.efi.signed" "$OUT/EFI/CoreDataWipe/grubx64.efi"
 cp "$WORK/deb/x/boot/vmlinuz-$KVER" "$OUT/boot/vmlinuz"

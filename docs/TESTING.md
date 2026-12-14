@@ -35,7 +35,7 @@ Proxmox VE 9.1 or later, on an Intel or AMD host.
 | EFI disk | Pre-enrolled keys (`ms-cert=2023k`: 2011 and 2023 certificates) |
 | TPM | v2.0 |
 | Disk | SATA, 64 GB |
-| Memory | 6 GB (minimum 4 GB) |
+| Memory | 4 GB or more (Windows 11 needs 4 GB; the erasure environment needs 2 GB) |
 | SMBIOS type 1 | Manufacturer, product and **serial** set (for example `PF-PRUEBA01`) |
 | USB | Pass through a FAT32 or exFAT stick |
 

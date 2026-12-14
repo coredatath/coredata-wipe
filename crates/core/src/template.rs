@@ -298,11 +298,17 @@ impl Plantilla {
 
     /// Plantilla de ejemplo para empezar.
     /// Configuración con la que se puede borrar sin crear una plantilla: datos de
-    /// CoreData como prestador, cliente sin especificar y borrado estándar
-    /// (una pasada aleatoria, verificación de la última y pasada final en ceros).
+    /// CoreData como prestador, cliente sin especificar y el borrado más rápido que
+    /// cumple NIST SP 800-88 «Clear»: una pasada de ceros y una lectura de verificación.
     pub fn predeterminada() -> Self {
         Plantilla {
             nombre: "Configuración predeterminada".into(),
+            borrado: PerfilBorrado {
+                metodo: Metodo::Zero,
+                rondas: 1,
+                verificacion: Verificacion::Last,
+                blanqueo_final: false,
+            },
             cliente: Contacto {
                 nombre: "Sin especificar".into(),
                 direccion: String::new(),

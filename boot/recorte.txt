@@ -1,0 +1,62 @@
+# Partes de ShredOS que el borrado desatendido no usa. construir_arranque.sh las quita
+# del initrd para reducir su tamaño (de ~285 MB a ~50 MB comprimido), el tiempo de
+# arranque y la RAM necesaria. Una ruta por línea, relativa a la raíz; se aceptan comodines.
+
+# Firmware de GPU, wifi, Bluetooth, red y audio (no hay red ni aceleración gráfica)
+lib/firmware/amdgpu
+lib/firmware/radeon
+lib/firmware/i915
+lib/firmware/xe
+lib/firmware/nvidia
+lib/firmware/qcom
+lib/firmware/ath*
+lib/firmware/iwlwifi*
+lib/firmware/rtw*
+lib/firmware/rtl*
+lib/firmware/brcm
+lib/firmware/mrvl
+lib/firmware/mediatek
+lib/firmware/qed
+lib/firmware/cxgb4
+lib/firmware/bnx2x
+lib/firmware/cirrus
+lib/firmware/intel/sof*
+lib/firmware/s5p-*
+
+# Compiladores y gráficos 3D (Mesa, LLVM, Clang, OpenCL), solo para la interfaz gráfica de ShredOS
+usr/lib/libLLVM*
+usr/lib/libclang*
+usr/lib/libgallium*
+usr/lib/libvulkan*
+usr/lib/dri
+usr/share/clc
+
+# Intérpretes, multimedia y herramientas de red
+usr/lib/python3*
+usr/lib/libpython*
+usr/lib/perl5
+usr/bin/perl*
+usr/lib/libav*
+usr/lib/libsw*
+usr/lib/libpostproc*
+usr/lib/grub
+usr/share/nmap
+usr/bin/nmap
+usr/bin/runc
+usr/share/locale
+
+# Kernel y módulos propios de ShredOS (se usa el kernel firmado de Debian)
+usr/lib/modules/6.18*
+
+# Servicios de red y demonios que no se usan; arrancan más rápido sin ellos
+etc/init.d/S02restorecond
+etc/init.d/S10triggerhappy
+etc/init.d/S30dbus
+etc/init.d/S35iptables
+etc/init.d/S40network
+etc/init.d/S49ntp
+etc/init.d/S50crond
+etc/init.d/S50sshd
+etc/init.d/S50telnet
+etc/init.d/S80tftpd-hpa
+etc/init.d/S90collectd

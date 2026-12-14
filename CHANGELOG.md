@@ -4,6 +4,18 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-14
+
+### Changed
+
+- Erasure environment trimmed: GPU, Wi-Fi and network firmware, LLVM/Mesa, Python, Perl, multimedia libraries, locales and network services are removed at build time (`boot/recorte.txt`). The root file system goes from 958 MB to 226 MB, the compressed initrd from 285 MB to 49 MB, and the installer from 319 MB to about 70 MB. The build checks that the erasure tools still have all their libraries.
+- Minimum RAM lowered from 4 GB to 2 GB.
+- Default erasure is now one zero pass plus a verification read (two passes instead of three). With the zero method, nwipe no longer repeats the final zero pass.
+- The app verifies the boot package once per version when it starts, and fully again right before preparing.
+- The machine check skips the slow "how much can C: shrink" analysis when the disk already has enough unallocated space or the CDWIPE partition exists.
+- The duration of each machine check and preparation step is written to `registro.log`.
+- The installer no longer recompresses the already compressed boot package.
+
 ## [0.2.3] - 2026-12-14
 
 ### Added
@@ -57,7 +69,8 @@ First public release, for testing.
 - Signed boot chain built from Debian 13 (shim, GRUB, Linux 6.12) and ShredOS 0.43.1.
 - Serial number check inside ShredOS before erasing.
 
-[Unreleased]: ../../compare/v0.2.3...HEAD
+[Unreleased]: ../../compare/v0.3.0...HEAD
+[0.3.0]: ../../releases/tag/v0.3.0
 [0.2.3]: ../../releases/tag/v0.2.3
 [0.2.2]: ../../releases/tag/v0.2.2
 [0.2.1]: ../../releases/tag/v0.2.1
