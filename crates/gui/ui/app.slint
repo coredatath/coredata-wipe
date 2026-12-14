@@ -232,9 +232,16 @@ export component AppWindow inherits Window {
     in property <bool> mensaje-error;
     in-out property <bool> mostrar-acerca: false;
 
+    // Actualizaciones
+    in property <bool> actualizacion-disponible;
+    in property <string> actualizacion-texto;
+    in property <bool> actualizacion-instalable;
+    in property <bool> actualizando;
+
     // Inicio
     in property <string> paquete-estado;
     in property <bool> paquete-ok;
+    in property <bool> paquete-verificando: true;
     in property <bool> hay-pendiente;
     in property <string> pendiente-texto;
 
@@ -304,6 +311,8 @@ export component AppWindow inherits Window {
     in property <bool> reinicio-pendiente;
 
     callback ir(int);
+    callback actualizar();
+    callback ver-novedades();
     callback nueva-plantilla();
     callback editar-plantilla();
     callback duplicar-plantilla();
@@ -379,6 +388,19 @@ export component AppWindow inherits Window {
                         horizontal-alignment: center;
                     }
                 }
+                if root.actualizacion-disponible: Text {
+                    text: "● Actualización disponible";
+                    color: #ffd58a;
+                    font-size: 11px;
+                    TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => {
+                            if root.pagina != 5 {
+                                root.ir(0);
+                            }
+                        }
+                    }
+                }
                 Text {
                     text: "Versión " + root.version + " · CoreData LLC";
                     color: #ffffff8c;
@@ -412,7 +434,36 @@ export component AppWindow inherits Window {
                         text: "Borrado seguro de equipos";
                     }
                     Subtitulo {
-                        text: "Prepara este equipo para borrar todos sus discos internos con nwipe sin memoria USB de arranque. Al reiniciar se inicia el sistema de borrado con Secure Boot activo, se verifica el serial y, al terminar, los certificados quedan en la memoria USB conectada.";
+                        text: "Prepara este equipo para borrar todos sus discos internos con nwipe sin memoria USB de arranque. Al reiniciar se inicia el sistema de borrado con Secure Boot activo, se verifica la identidad del equipo y, al terminar, los certificados quedan en la memoria USB conectada.";
+                    }
+                    if root.actualizacion-disponible: Aviso {
+                        tipo: 0;
+                        titulo: "Hay una versión nueva de CoreData Wipe";
+                        texto: root.actualizacion-texto;
+                        HorizontalLayout {
+                            spacing: 10px;
+                            padding-top: 6px;
+                            alignment: start;
+                            if root.actualizacion-instalable: Button {
+                                text: root.actualizando ? "Descargando…" : "Actualizar ahora";
+                                primary: true;
+                                enabled: !root.actualizando;
+                                clicked => {
+                                    root.actualizar();
+                                }
+                            }
+                            Button {
+                                text: "Ver novedades";
+                                clicked => {
+                                    root.ver-novedades();
+                                }
+                            }
+                            if root.actualizando: Spinner {
+                                indeterminate: true;
+                                width: 22px;
+                                height: 22px;
+                            }
+                        }
                     }
                     if root.hay-pendiente: Aviso {
                         tipo: 2;
@@ -457,8 +508,8 @@ export component AppWindow inherits Window {
                         }
                     }
                     Aviso {
-                        tipo: root.paquete-ok ? 1 : 3;
-                        titulo: root.paquete-ok ? "Sistema de borrado listo" : "Falta el sistema de borrado";
+                        tipo: root.paquete-verificando ? 0 : root.paquete-ok ? 1 : 3;
+                        titulo: root.paquete-verificando ? "Verificando el sistema de borrado" : root.paquete-ok ? "Sistema de borrado listo" : "Falta el sistema de borrado";
                         texto: root.paquete-estado;
                     }
                     Rectangle { }

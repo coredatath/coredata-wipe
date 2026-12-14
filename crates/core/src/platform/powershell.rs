@@ -17,6 +17,7 @@ pub const ESP: &str = include_str!("ps/esp.ps1");
 pub const BCD: &str = include_str!("ps/bcd.ps1");
 pub const BITLOCKER: &str = include_str!("ps/bitlocker.ps1");
 pub const DESHACER: &str = include_str!("ps/deshacer.ps1");
+pub const ACTUALIZACION: &str = include_str!("ps/actualizacion.ps1");
 
 /// Arma el script completo con el preámbulo y los parámetros.
 pub fn componer(script: &str, params: &Value) -> String {

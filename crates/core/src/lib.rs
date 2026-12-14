@@ -9,6 +9,7 @@
 //! (inventario, partición, partición EFI, BCD, BitLocker, reinicio) están en
 //! [`platform`] y se ejecutan con PowerShell solo en Windows.
 
+pub mod actualizacion;
 pub mod bootpkg;
 pub mod error;
 pub mod grub;

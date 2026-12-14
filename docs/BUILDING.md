@@ -44,8 +44,12 @@ The script copies the binaries, the boot package, `LICENSE`, `THIRD_PARTY_NOTICE
 
 `.github/workflows/build.yml` runs formatting, clippy and tests on Linux and Windows. It also builds the boot package from the official image, verified by SHA-256, and the installer.
 
-`.github/workflows/release.yml` runs on `v*` tags and publishes a release with:
+`.github/workflows/release.yml` runs when a release is published. It builds the installer from the release's tag and attaches it to the release, together with `SHA256SUMS` and `sources-gpl-<tag>.tar` (the source packages of the GPL components).
 
-- the installer;
-- `SHA256SUMS`;
-- the `sources` archive of the GPL components.
+To make a release:
+
+1. Update the version in `Cargo.toml`, `crates/gui/recursos/app.rc`, `crates/gui/recursos/app.manifest`, `instalador/instalador.nsi` and `CHANGELOG.md`.
+2. Tag the commit with `git tag -a vX.Y.Z -m "CoreData Wipe X.Y.Z"` and push the tag.
+3. Create a draft release for that tag, review it and publish it.
+
+Installed copies of the app offer the update as soon as the release is published.

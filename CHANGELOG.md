@@ -4,6 +4,16 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-14
+
+### Added
+
+- Update check. When the app opens it asks GitHub for the latest release (`releases/latest`, which never returns drafts or pre-releases). If it is newer, a banner offers "Actualizar ahora": it downloads the installer and `SHA256SUMS` from the same release, checks the SHA-256, runs the installer and closes the app. Templates and reports are kept. Set `CDWIPE_SIN_ACTUALIZACIONES=1` to turn the check off. The command line has `buscar-actualizacion`.
+
+### Changed
+
+- While the boot package is being verified, the start page shows a neutral "verifying" state instead of an error.
+
 ## [0.3.0] - 2026-12-14
 
 ### Changed
@@ -69,7 +79,8 @@ First public release, for testing.
 - Signed boot chain built from Debian 13 (shim, GRUB, Linux 6.12) and ShredOS 0.43.1.
 - Serial number check inside ShredOS before erasing.
 
-[Unreleased]: ../../compare/v0.3.0...HEAD
+[Unreleased]: ../../compare/v0.4.0...HEAD
+[0.4.0]: ../../releases/tag/v0.4.0
 [0.3.0]: ../../releases/tag/v0.3.0
 [0.2.3]: ../../releases/tag/v0.2.3
 [0.2.2]: ../../releases/tag/v0.2.2

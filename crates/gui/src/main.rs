@@ -14,6 +14,7 @@ mod logo;
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
 
+use coredata_wipe_core::actualizacion;
 use coredata_wipe_core::bootpkg::{self, PaqueteArranque};
 use coredata_wipe_core::identidad::{Identidad, TipoIdentidad};
 use coredata_wipe_core::informe_pdf;
@@ -42,6 +43,8 @@ struct Estado {
     informe_pdf: Option<PathBuf>,
     /// Bloqueos omitidos por el técnico.
     omitir: Vec<String>,
+    /// Versión nueva publicada en GitHub, si la hay.
+    actualizacion: Option<actualizacion::Publicacion>,
 }
 
 thread_local! {
@@ -95,6 +98,21 @@ fn abrir(ruta: &Path) {
     };
     if let Err(e) = r {
         eprintln!("no se pudo abrir {}: {e}", ruta.display());
+    }
+}
+
+fn abrir_url(url: &str) {
+    // Solo direcciones https de GitHub (vienen de la respuesta de la API)
+    if !url.starts_with("https://github.com/") {
+        return;
+    }
+    let r = if cfg!(windows) {
+        std::process::Command::new("explorer.exe").arg(url).spawn()
+    } else {
+        std::process::Command::new("xdg-open").arg(url).spawn()
+    };
+    if let Err(e) = r {
+        eprintln!("no se pudo abrir {url}: {e}");
     }
 }
 
@@ -832,7 +850,8 @@ fn actualizar_pendiente(ui: &AppWindow) {
 }
 
 fn verificar_paquete(ui: &AppWindow) {
-    ui.set_paquete_estado(s("Verificando el sistema de borrado..."));
+    ui.set_paquete_verificando(true);
+    ui.set_paquete_estado(s("Comprobando la integridad de los archivos..."));
     let debil = ui.as_weak();
     std::thread::spawn(move || {
         let ruta = bootpkg::ruta_predeterminada();
@@ -840,6 +859,7 @@ fn verificar_paquete(ui: &AppWindow) {
         let r = bootpkg::verificar_con_cache(&ruta, &cache);
         let _ = slint::invoke_from_event_loop(move || {
             let Some(ui) = debil.upgrade() else { return };
+            ui.set_paquete_verificando(false);
             match r {
                 Ok(p) => {
                     ui.set_paquete_ok(true);
@@ -856,6 +876,49 @@ fn verificar_paquete(ui: &AppWindow) {
                         ruta.display()
                     )));
                 }
+            }
+        });
+    });
+}
+
+fn buscar_actualizacion(ui: &AppWindow) {
+    if std::env::var_os("CDWIPE_SIN_ACTUALIZACIONES").is_some()
+        || (!cfg!(windows) && std::env::var_os("CDWIPE_SIMULAR_ACTUALIZACION").is_none())
+    {
+        return;
+    }
+    let debil = ui.as_weak();
+    std::thread::spawn(move || {
+        let r = actualizacion::buscar();
+        let _ = slint::invoke_from_event_loop(move || {
+            let Some(ui) = debil.upgrade() else { return };
+            match r {
+                Ok(Some(p)) => {
+                    registrar_en_disco(
+                        &format!("Hay una versión nueva publicada: {}", p.version_limpia()),
+                        0,
+                    );
+                    let peso = p
+                        .instalador()
+                        .map(|a| format!(" El instalador pesa {} MB.", a.tamano / (1024 * 1024)))
+                        .unwrap_or_default();
+                    ui.set_actualizacion_texto(s(format!(
+                        "Está disponible la versión {} (usted tiene la {}).{}{}",
+                        p.version_limpia(),
+                        coredata_wipe_core::VERSION,
+                        peso,
+                        if p.instalable() {
+                            " Al actualizar se descarga desde GitHub, se comprueba su suma SHA-256 y se instala; las plantillas y los informes se conservan."
+                        } else {
+                            " Descárguela desde la página de la publicación."
+                        }
+                    )));
+                    ui.set_actualizacion_instalable(p.instalable());
+                    ui.set_actualizacion_disponible(true);
+                    con_estado(|e| e.actualizacion = Some(p));
+                }
+                Ok(None) => {}
+                Err(e) => registrar_en_disco(&format!("No se pudo buscar actualizaciones: {e}"), 0),
             }
         });
     });
@@ -978,6 +1041,63 @@ fn main() -> Result<(), slint::PlatformError> {
     refrescar_plantillas(&ui, None);
     actualizar_pendiente(&ui);
     verificar_paquete(&ui);
+    buscar_actualizacion(&ui);
+
+    let d = ui.as_weak();
+    ui.on_ver_novedades(move || {
+        let Some(ui) = d.upgrade() else { return };
+        let url =
+            con_estado(|e| e.actualizacion.as_ref().map(|p| p.url.clone())).unwrap_or_else(|| {
+                format!("https://github.com/{}/releases", actualizacion::REPOSITORIO)
+            });
+        abrir_url(&url);
+        mensaje(&ui, "", false);
+    });
+
+    let d = ui.as_weak();
+    ui.on_actualizar(move || {
+        let Some(ui) = d.upgrade() else { return };
+        let Some(p) = con_estado(|e| e.actualizacion.clone()) else { return };
+        if ui.get_pagina() == 5 && ui.get_ejecucion_estado() == 0 {
+            mensaje(&ui, "Espere a que termine la preparación antes de actualizar.", true);
+            return;
+        }
+        let confirmado = rfd::MessageDialog::new()
+            .set_title("Actualizar CoreData Wipe")
+            .set_description(format!(
+                "Se descargará la versión {} desde GitHub, se comprobará su suma SHA-256 y se abrirá el instalador. CoreData Wipe se cerrará para que la instalación pueda continuar. ¿Actualizar ahora?",
+                p.version_limpia()
+            ))
+            .set_buttons(rfd::MessageButtons::YesNo)
+            .show();
+        if confirmado != rfd::MessageDialogResult::Yes {
+            return;
+        }
+        if con_estado(|e| e.demo) {
+            mensaje(&ui, "Modo demostración: aquí se descargaría e instalaría la versión nueva.", false);
+            return;
+        }
+        ui.set_actualizando(true);
+        mensaje(&ui, "Descargando la actualización...", false);
+        let debil = ui.as_weak();
+        std::thread::spawn(move || {
+            let r = actualizacion::descargar_e_instalar(&p);
+            let _ = slint::invoke_from_event_loop(move || {
+                let Some(ui) = debil.upgrade() else { return };
+                ui.set_actualizando(false);
+                match r {
+                    Ok(ruta) => {
+                        registrar_en_disco(&format!("Actualización verificada; se abre el instalador {ruta}"), 1);
+                        let _ = slint::quit_event_loop();
+                    }
+                    Err(e) => {
+                        registrar_en_disco(&format!("No se pudo actualizar: {e}"), 2);
+                        mensaje(&ui, format!("No se pudo actualizar: {e}"), true);
+                    }
+                }
+            });
+        });
+    });
 
     let d = ui.as_weak();
     ui.on_ir(move |i| {

@@ -86,6 +86,10 @@ See [docs/TESTING.md](docs/TESTING.md) for the test plan.
 
 Download `CoreDataWipe-<version>-setup.exe` from [Releases](../../releases) and check it against `SHA256SUMS`. The installer accepts `/S` for silent installation.
 
+## Updates
+
+When it opens, CoreData Wipe checks GitHub for a newer release. If there is one, it offers to download it, verify its SHA-256 against the release's `SHA256SUMS` and run the installer. It sends nothing about the machine; it only requests the public release information. Set the environment variable `CDWIPE_SIN_ACTUALIZACIONES=1` to turn the check off, for example in networks without internet access.
+
 ## Usage
 
 ### Graphical interface

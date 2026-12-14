@@ -20,7 +20,7 @@ ShredOS is built with Buildroot and contains many other packages, such as BusyBo
 CoreData Wipe distributes these components unmodified or with the changes listed above. The corresponding source code is available:
 
 - **This repository** at the release tag: the build scripts, start-up scripts and pinned versions that produce the boot package.
-- **Each GitHub release** of CoreData Wipe: a `sources` archive with the source packages of the components above. It is attached to the release.
+- **GitHub releases:** when a release is published, the release workflow attaches `sources-gpl-<tag>.tar` with the source packages of the components above. Releases published before that workflow existed are covered by the written offer below.
 - **On request** for at least three years after each release: email c@coredata.pro. We charge no more than the cost of the medium and shipping.
 - **Upstream:** <https://github.com/PartialVolume/shredos.x86_64> (tag `v2025.11_32_x86-64_0.43.1`), <https://github.com/martijnvanbrummelen/nwipe>, and the Debian source packages `shim`, `shim-signed`, `grub2`, `grub-efi-amd64-signed`, `linux` and `linux-signed-amd64` at the versions above (<https://sources.debian.org>, <https://snapshot.debian.org>).
 

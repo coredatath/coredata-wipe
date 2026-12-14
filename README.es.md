@@ -86,6 +86,10 @@ El plan de pruebas está en [docs/TESTING.md](docs/TESTING.md).
 
 Descargue `CoreDataWipe-<versión>-setup.exe` desde [Releases](../../releases) y verifíquelo con `SHA256SUMS`. El instalador acepta `/S` para instalar en silencio.
 
+## Actualizaciones
+
+Al abrirse, CoreData Wipe consulta en GitHub si hay una versión más nueva. Si la hay, ofrece descargarla, comprobar su suma SHA-256 con el `SHA256SUMS` de la publicación y ejecutar el instalador. No envía ningún dato del equipo; solo pide la información pública de la publicación. Para desactivar la consulta, por ejemplo en redes sin internet, defina la variable de entorno `CDWIPE_SIN_ACTUALIZACIONES=1`.
+
 ## Uso
 
 ### Interfaz gráfica

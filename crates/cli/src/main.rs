@@ -10,6 +10,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use clap::{Args, Parser, Subcommand};
+use coredata_wipe_core::actualizacion;
 use coredata_wipe_core::identidad::{Identidad, TipoIdentidad};
 use coredata_wipe_core::job::{normalizar_serial, Trabajo};
 use coredata_wipe_core::platform::{self, EstadoTrabajo};
@@ -49,6 +50,8 @@ enum Comando {
     Plantilla(ComandoPlantilla),
     /// Prepara el equipo y (opcionalmente) reinicia para el borrado.
     Preparar(ArgsPreparar),
+    /// Consulta en GitHub si hay una versión más nueva (no descarga nada).
+    BuscarActualizacion,
     /// Revierte una preparación: quita la entrada de arranque y la partición CDWIPE.
     Deshacer {
         /// No pedir confirmación.
@@ -191,6 +194,31 @@ fn ejecutar(cli: Cli) -> std::result::Result<(), Fallo> {
             }
         }
         Comando::Plantilla(c) => plantilla(json, c)?,
+        Comando::BuscarActualizacion => match actualizacion::buscar()? {
+            Some(p) => {
+                if json {
+                    println!(
+                        "{}",
+                        serde_json::json!({ "estado": "actualizacion", "version": p.version_limpia(), "url": p.url })
+                    );
+                } else {
+                    eprintln!(
+                        "Hay una versión nueva: {} (usted tiene la {}). {}",
+                        p.version_limpia(),
+                        coredata_wipe_core::VERSION,
+                        p.url
+                    );
+                }
+            }
+            None => mensaje(
+                json,
+                "ok",
+                &format!(
+                    "CoreData Wipe {} es la versión más reciente.",
+                    coredata_wipe_core::VERSION
+                ),
+            ),
+        },
         Comando::Preparar(a) => preparar_cmd(json, a)?,
         Comando::Deshacer { si } => {
             let Some(estado) = EstadoTrabajo::cargar()? else {
