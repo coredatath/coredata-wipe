@@ -1344,12 +1344,7 @@ fn main() -> Result<(), slint::PlatformError> {
         let Some(ui) = d.upgrade() else { return };
         let mut p = Plantilla::ejemplo();
         p.nombre = String::new();
-        p.organizacion = Contacto {
-            nombre: "CoreData LLC".into(),
-            direccion: "coredata.pro".into(),
-            contacto: tr!("Soporte CoreData").into(),
-            telefono: "c@coredata.pro".into(),
-        };
+        p.organizacion = Contacto::prestador_ejemplo();
         p.cliente = Contacto {
             nombre: String::new(),
             direccion: String::new(),

@@ -1,8 +1,28 @@
-# CoreData Wipe
+<p align="center">
+  <img src="docs/logo.png" alt="CoreData Wipe logo" width="160">
+</p>
 
-**Remote, unattended secure erasure of Windows computers with [nwipe](https://github.com/martijnvanbrummelen/nwipe), with Secure Boot left on and no USB boot media.**
+<h1 align="center">CoreData Wipe</h1>
 
-[Leer en español](README.es.md)
+<p align="center">
+  <strong>Remote, unattended secure erasure of Windows computers</strong><br>
+  nwipe and ShredOS · Secure Boot stays on · no USB boot media · certificates and a PDF report for every computer
+</p>
+
+<p align="center">
+  <a href="https://github.com/coredatath/coredata-wipe/actions/workflows/build.yml"><img alt="Build" src="https://github.com/coredatath/coredata-wipe/actions/workflows/build.yml/badge.svg"></a>
+  <a href="https://github.com/coredatath/coredata-wipe/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/coredatath/coredata-wipe?label=release"></a>
+  <a href="LICENSE"><img alt="License: GPL-3.0-or-later" src="https://img.shields.io/badge/license-GPL--3.0--or--later-blue"></a>
+  <img alt="Platform: Windows 10 and 11" src="https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D6">
+</p>
+
+<p align="center">
+  <a href="#screenshots">Screenshots</a> ·
+  <a href="../../releases/latest">Download</a> ·
+  <a href="docs/HISTORY.md">Project history</a> ·
+  <a href="CHANGELOG.md">Changelog</a> ·
+  <a href="README.es.md">Leer en español</a>
+</p>
 
 > [!CAUTION]
 > CoreData Wipe **permanently destroys all data on every internal disk** of the computer it is run on. That is its purpose. Read [Safeguards](#safeguards) before using it, and try it in a virtual machine first.

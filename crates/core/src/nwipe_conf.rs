@@ -135,7 +135,7 @@ mod tests {
             "Organisation_Details :",
             "PDF_Certificate :",
             "Selected_Customer :",
-            "Business_Name = \"CoreData LLC\";",
+            "Business_Name = \"Servicios TI Ejemplo S.A.S.\";",
             "PDF_Preview = \"DISABLED\";",
             "PDF_Host_Visibility = \"ENABLED\";",
             "User_Defined_Tag = \"OT-1\";",

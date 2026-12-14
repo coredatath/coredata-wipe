@@ -16,6 +16,8 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Changed
 
+- New logo: application and installer icon, sidebar and "About" dialog, README header and an image for the repository's social preview (`docs/social-preview.png`).
+- The default configuration, new templates and the example template use a fictitious service provider ("Servicios TI Ejemplo S.A.S." / "Example IT Services LLC", `example.com`) instead of CoreData's own details.
 - The demo inventory (`ejemplos/inventario_simulado.json`) describes a typical laptop instead of the QEMU machine it was captured from.
 
 ## [0.4.1] - 2026-12-14

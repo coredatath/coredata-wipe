@@ -44,6 +44,19 @@ pub struct Contacto {
     pub telefono: String,
 }
 
+impl Contacto {
+    /// Prestador ficticio de la configuración predeterminada y de las plantillas
+    /// nuevas. Usa el dominio reservado example.com (RFC 2606) y un número 555-01xx.
+    pub fn prestador_ejemplo() -> Self {
+        Contacto {
+            nombre: crate::tr!("Servicios TI Ejemplo S.A.S.").into(),
+            direccion: "www.example.com".into(),
+            contacto: crate::tr!("Mesa de servicio").into(),
+            telefono: crate::tr!("soporte@example.com · +1 555 0100").into(),
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
 pub enum Metodo {
@@ -299,9 +312,8 @@ impl Plantilla {
         mac.verify_slice(&firma).map_err(|_| Error::FirmaPlantilla)
     }
 
-    /// Plantilla de ejemplo para empezar.
-    /// Configuración con la que se puede borrar sin crear una plantilla: datos de
-    /// CoreData como prestador, cliente sin especificar y el borrado más rápido que
+    /// Configuración con la que se puede borrar sin crear una plantilla: un
+    /// prestador ficticio (para cambiarlo, cree una plantilla), cliente sin especificar y el borrado más rápido que
     /// cumple NIST SP 800-88 «Clear»: una pasada de ceros y una lectura de verificación.
     pub fn predeterminada() -> Self {
         Plantilla {
@@ -318,10 +330,6 @@ impl Plantilla {
                 contacto: String::new(),
                 telefono: String::new(),
             },
-            organizacion: Contacto {
-                contacto: crate::tr!("Soporte CoreData").into(),
-                ..Plantilla::ejemplo().organizacion
-            },
             tecnico: crate::tr!("Técnico remoto").into(),
             ..Plantilla::ejemplo()
         }
@@ -331,12 +339,7 @@ impl Plantilla {
         Plantilla {
             version: VERSION_PLANTILLA,
             nombre: "Ejemplo - borrado estándar".into(),
-            organizacion: Contacto {
-                nombre: "CoreData LLC".into(),
-                direccion: "coredata.pro".into(),
-                contacto: "Soporte CoreData".into(),
-                telefono: "c@coredata.pro".into(),
-            },
+            organizacion: Contacto::prestador_ejemplo(),
             cliente: Contacto {
                 nombre: "Cliente de ejemplo SAS".into(),
                 direccion: "Calle 100 # 15-20, Bogotá".into(),

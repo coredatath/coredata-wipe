@@ -361,8 +361,8 @@ export component AppWindow inherits Window {
                     padding-bottom: 18px;
                     Image {
                         source: @image-url("icono.png");
-                        width: 34px;
-                        height: 34px;
+                        width: 40px;
+                        height: 40px;
                     }
                     VerticalLayout {
                         alignment: center;
@@ -1386,14 +1386,26 @@ export component AppWindow inherits Window {
         TouchArea { }
         Rectangle {
             width: 560px;
-            height: 510px;
+            height: 550px;
             background: white;
             border-radius: 10px;
             VerticalLayout {
                 padding: 24px;
                 spacing: 10px;
-                Titulo {
-                    text: @tr("CoreData Wipe {}", root.version);
+                HorizontalLayout {
+                    spacing: 14px;
+                    alignment: start;
+                    Image {
+                        source: @image-url("icono.png");
+                        width: 56px;
+                        height: 56px;
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        Titulo {
+                            text: @tr("CoreData Wipe {}", root.version);
+                        }
+                    }
                 }
                 Text {
                     wrap: word-wrap;

@@ -128,6 +128,8 @@ On the test virtual machine the check took long with no feedback, and the button
 ### 0.5.0 — English interface, screenshots and releases
 
 - English translation of the screens, messages, errors and the PDF report, selected from the Windows display language or by the technician.
+- New logo (a shield with a disk being erased and a check mark) in the app, the installer and the README.
+- The built-in default configuration no longer carries CoreData's company name and contact details: it uses a fictitious provider, so certificates made without a template do not name a company that did not do the job.
 - Screenshots of every step in the README.
 - This history document.
 - A workflow that publishes the GitHub release of every version (see below).
