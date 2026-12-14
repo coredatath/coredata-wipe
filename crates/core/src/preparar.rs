@@ -161,7 +161,8 @@ pub fn deshacer(log: &mut dyn FnMut(&str)) -> Result<bool> {
     desmontaje?;
 
     log("Eliminando la entrada de arranque y la partición CDWIPE...");
-    let r = platform::deshacer_sistema(estado.guid_bcd.as_deref())?;
+    let extender = estado.particion.as_ref().is_none_or(|p| p.reducida);
+    let r = platform::deshacer_sistema(estado.guid_bcd.as_deref(), extender)?;
     log(&format!("Resultado: {r}"));
     if estado.bitlocker_suspendido {
         let _ = platform::bitlocker("reanudar");

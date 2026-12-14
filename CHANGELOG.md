@@ -4,6 +4,14 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-14
+
+### Changed
+
+- The CDWIPE partition is created in unallocated space on the system disk when there is enough, instead of shrinking C:. Undo only extends C: when it was shrunk.
+- When C: cannot shrink enough, the machine check names the file that blocks it (from defrag event 259) and explains how to free it.
+- Clearer message when the firmware reports no serial number, including how to set one in a virtual machine.
+
 ## [0.2.0] - 2026-12-14
 
 First public release, for testing.
@@ -30,6 +38,7 @@ First public release, for testing.
 - Signed boot chain built from Debian 13 (shim, GRUB, Linux 6.12) and ShredOS 0.43.1.
 - Serial number check inside ShredOS before erasing.
 
-[Unreleased]: ../../compare/v0.2.0...HEAD
+[Unreleased]: ../../compare/v0.2.1...HEAD
+[0.2.1]: ../../releases/tag/v0.2.1
 [0.2.0]: ../../releases/tag/v0.2.0
 [0.1.0]: ../../releases/tag/v0.1.0

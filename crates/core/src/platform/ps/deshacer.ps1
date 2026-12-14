@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Deshace la preparación: borra la entrada de arranque, elimina la partición
 # CDWIPE y devuelve el espacio a C:.
-# Parámetros: guid, etiqueta
+# Parámetros: guid, etiqueta, extender_c (solo si la preparación redujo C:)
 $resultado = [ordered]@{ entrada_eliminada = $false; particion_eliminada = $false; c_extendida = $false }
 
 if ("$($Params.guid)") {
@@ -20,6 +20,8 @@ if ($volumen) {
     Remove-Partition -DiskNumber $part.DiskNumber -PartitionNumber $part.PartitionNumber -Confirm:$false
     $resultado.particion_eliminada = $true
     Update-HostStorageCache
+}
+if ($volumen -and $Params.extender_c) {
     $maximo = (Get-PartitionSupportedSize -DriveLetter C).SizeMax
     $actual = (Get-Partition -DriveLetter C).Size
     if ($maximo -gt $actual) {

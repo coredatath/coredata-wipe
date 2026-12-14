@@ -354,7 +354,14 @@ fn mostrar_diagnostico(ui: &AppWindow, inv: &Inventario, d: &Diagnostico) {
         ),
         dato(
             "Espacio para la partición",
-            format!("C: se puede reducir {}", gb(inv.c_reducible_bytes)),
+            if inv.disco_libre_bytes >= 514 * 1024 * 1024 {
+                format!(
+                    "{} sin asignar en el disco (no se reduce C:)",
+                    gb(inv.disco_libre_bytes)
+                )
+            } else {
+                format!("C: se puede reducir {}", gb(inv.c_reducible_bytes))
+            },
         ),
     ]));
     ui.set_discos(modelo(

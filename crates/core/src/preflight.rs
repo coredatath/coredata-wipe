@@ -33,6 +33,10 @@ pub struct Inventario {
     pub c_libre_bytes: u64,
     /// Cuánto se puede reducir C: según `Get-PartitionSupportedSize`.
     pub c_reducible_bytes: u64,
+    /// Mayor bloque sin asignar en el disco del sistema (se usa en lugar de reducir C:).
+    pub disco_libre_bytes: u64,
+    /// Archivo que impide reducir C:, según el evento 259 de defrag.
+    pub c_archivo_bloqueo: Option<String>,
     pub bitlocker: Option<BitLocker>,
     pub discos: Vec<Disco>,
     pub bateria: Option<Bateria>,
@@ -110,6 +114,34 @@ impl Diagnostico {
 
 /// Evalúa el inventario. `serial_confirmado` es el serial que el técnico
 /// escribió (o recibió en la orden) para confirmar que es el equipo correcto.
+/// Explica qué hacer cuando C: no se puede reducir, según el archivo que lo impide.
+pub fn consejo_espacio(archivo: Option<&str>) -> String {
+    let alternativa = format!(
+        "También sirve dejar al menos {} MB sin asignar en el disco del sistema \
+         (en una máquina virtual, ampliando el disco).",
+        crate::TAMANO_PARTICION_MB + 2
+    );
+    let Some(a) = archivo else {
+        return format!("Windows no indicó qué archivo lo impide. {alternativa}");
+    };
+    let minus = a.to_lowercase();
+    let causa = if minus.contains("pagefile.sys") {
+        "Lo impide el archivo de paginación (pagefile.sys): desactívelo temporalmente en \
+         Propiedades del sistema → Opciones avanzadas → Rendimiento → Memoria virtual, \
+         reinicie y vuelva a revisar."
+    } else if minus.contains("hiberfil.sys") {
+        "Lo impide el archivo de hibernación: ejecute «powercfg /h off» como administrador y vuelva a revisar."
+    } else if minus.contains("system volume information") {
+        "Lo impiden los puntos de restauración: ejecute «vssadmin delete shadows /for=C: /all» \
+         como administrador y vuelva a revisar."
+    } else if minus.starts_with("\\$") {
+        "Lo impiden metadatos de NTFS que Windows no puede mover."
+    } else {
+        "Lo impide un archivo que Windows no puede mover."
+    };
+    format!("{causa} (Archivo: {a}). {alternativa}")
+}
+
 pub fn evaluar(inv: &Inventario, serial_confirmado: Option<&str>) -> Diagnostico {
     let mut p = Vec::new();
     let mut bloqueo = |codigo: &str, mensaje: String| {
@@ -160,10 +192,17 @@ pub fn evaluar(inv: &Inventario, serial_confirmado: Option<&str>) -> Diagnostico
     if serial_es_generico(&inv.serial) {
         bloqueo(
             "serial_generico",
-            format!(
-                "El serial del equipo (\"{}\") es genérico; no se puede verificar la identidad del equipo en el arranque.",
-                inv.serial
-            ),
+            if inv.serial.trim().is_empty() {
+                "El firmware no reporta número de serie (SMBIOS), así que no se puede verificar la identidad \
+                 del equipo en el arranque. En una máquina virtual, configure el serial en las opciones \
+                 SMBIOS (en Proxmox: Opciones → SMBIOS settings) y apáguela y enciéndala desde el hipervisor."
+                    .to_string()
+            } else {
+                format!(
+                    "El serial del equipo (\"{}\") es genérico; no se puede verificar la identidad del equipo en el arranque.",
+                    inv.serial
+                )
+            },
         );
     }
     if let Some(conf) = serial_confirmado {
@@ -184,13 +223,15 @@ pub fn evaluar(inv: &Inventario, serial_confirmado: Option<&str>) -> Diagnostico
         );
     }
     let necesario = (crate::TAMANO_PARTICION_MB + 100) * MB;
-    if !inv.particion_cdwipe_existente && inv.c_reducible_bytes < necesario {
+    let cabe_sin_reducir = inv.disco_libre_bytes >= (crate::TAMANO_PARTICION_MB + 2) * MB;
+    if !inv.particion_cdwipe_existente && !cabe_sin_reducir && inv.c_reducible_bytes < necesario {
         bloqueo(
             "sin_espacio",
             format!(
-                "C: solo se puede reducir {} MB; se necesitan {} MB para la partición de ShredOS.",
+                "C: solo se puede reducir {} MB y se necesitan {} MB para la partición de borrado. {}",
                 inv.c_reducible_bytes / MB,
-                necesario / MB
+                necesario / MB,
+                consejo_espacio(inv.c_archivo_bloqueo.as_deref())
             ),
         );
     }
@@ -355,5 +396,24 @@ mod tests {
         let codigos: Vec<_> = d.bloqueos().iter().map(|p| p.codigo.as_str()).collect();
         assert!(codigos.contains(&"sin_espacio"));
         assert!(codigos.contains(&"arranque_indeterminado"));
+    }
+
+    #[test]
+    fn espacio_sin_asignar_evita_reducir_c() {
+        let mut inv = inventario_bueno();
+        inv.c_reducible_bytes = 211 * MB;
+        inv.c_archivo_bloqueo = Some(r"\pagefile.sys::$DATA".into());
+        let d = evaluar(&inv, None);
+        let p = d
+            .problemas
+            .iter()
+            .find(|p| p.codigo == "sin_espacio")
+            .expect("bloqueo");
+        assert!(p.mensaje.contains("paginación"));
+        inv.disco_libre_bytes = 1024 * MB;
+        assert!(!evaluar(&inv, None)
+            .problemas
+            .iter()
+            .any(|p| p.codigo == "sin_espacio"));
     }
 }

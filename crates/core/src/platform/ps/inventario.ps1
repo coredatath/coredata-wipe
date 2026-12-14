@@ -25,6 +25,17 @@ $volumenC   = Intentar { Get-Volume -DriveLetter C }
 $soportado  = Intentar { Get-PartitionSupportedSize -DriveLetter C }
 $reducible = 0
 if ($particionC -and $soportado) { $reducible = [uint64]($particionC.Size - $soportado.SizeMin) }
+$libreDisco = 0
+if ($particionC) { $libreDisco = [uint64](Intentar { (Get-Disk -Number $particionC.DiskNumber).LargestFreeExtent }) }
+# Si C: casi no se puede reducir, el evento 259 de defrag dice qué archivo lo impide
+$archivoBloqueo = $null
+if ($reducible -lt 700MB) {
+    $evento = Intentar { Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = 'Microsoft-Windows-Defrag'; Id = 259 } -MaxEvents 1 -ErrorAction Stop }
+    if ($evento) {
+        $m = [regex]::Match($evento.Message, '\\[^\r\n]*?::\$[A-Za-z_]+')
+        if ($m.Success) { $archivoBloqueo = $m.Value }
+    }
+}
 
 $bitlocker = $null
 $bl = Intentar { Get-BitLockerVolume -MountPoint 'C:' }
@@ -86,6 +97,8 @@ if ($particionC) { $discoSistema = [uint32]$particionC.DiskNumber }
     c_tamano_bytes             = [uint64]$particionC.Size
     c_libre_bytes              = [uint64]$volumenC.SizeRemaining
     c_reducible_bytes          = $reducible
+    disco_libre_bytes          = $libreDisco
+    c_archivo_bloqueo          = $archivoBloqueo
     bitlocker                  = $bitlocker
     discos                     = $discos
     bateria                    = $bateria

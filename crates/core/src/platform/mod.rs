@@ -19,6 +19,13 @@ pub struct ParticionPreparada {
     pub particion: u32,
     pub letra: String,
     pub creada: bool,
+    /// Se redujo C: para crearla (al deshacer se devuelve el espacio).
+    #[serde(default = "verdadero")]
+    pub reducida: bool,
+}
+
+fn verdadero() -> bool {
+    true
 }
 
 /// Estado guardado tras preparar, para poder deshacer o retomar.
@@ -167,11 +174,11 @@ pub fn bitlocker(accion: &str) -> Result<bool> {
     Ok(v["cambiado"].as_bool().unwrap_or(false))
 }
 
-pub fn deshacer_sistema(guid: Option<&str>) -> Result<serde_json::Value> {
+pub fn deshacer_sistema(guid: Option<&str>, extender_c: bool) -> Result<serde_json::Value> {
     powershell::ejecutar(
         "deshacer",
         powershell::DESHACER,
-        json!({ "guid": guid.unwrap_or(""), "etiqueta": crate::ETIQUETA_PARTICION }),
+        json!({ "guid": guid.unwrap_or(""), "etiqueta": crate::ETIQUETA_PARTICION, "extender_c": extender_c }),
     )
 }
 

@@ -14,7 +14,7 @@ SetCompressor /SOLID zlib
 !include "LogicLib.nsh"
 
 !ifndef VERSION
-  !define VERSION "0.2.0"
+  !define VERSION "0.2.1"
 !endif
 !define PRODUCTO "CoreData Wipe"
 !define EMPRESA "CoreData LLC"
