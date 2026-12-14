@@ -140,7 +140,7 @@ fn verificar_interno(raiz: &Path, comprobar_sumas: bool) -> Result<PaqueteArranq
             continue;
         }
         let (hash, rel) = linea.split_once(char::is_whitespace).ok_or_else(|| {
-            Error::Paquete(format!("SHA256SUMS línea {}: formato inválido", n + 1))
+            Error::Paquete(crate::tr!("SHA256SUMS línea {}: formato inválido", n + 1))
         })?;
         let rel = rel.trim().trim_start_matches('*').trim_start_matches("./");
         if rel.contains("..") {
@@ -151,7 +151,7 @@ fn verificar_interno(raiz: &Path, comprobar_sumas: bool) -> Result<PaqueteArranq
         let ruta = rel.split('/').fold(raiz.to_path_buf(), |p, s| p.join(s));
         if !comprobar_sumas {
             if !ruta.is_file() {
-                return Err(Error::Paquete(format!("falta {rel}")));
+                return Err(Error::Paquete(crate::tr!("falta {}", rel)));
             }
         } else if !sha256_archivo(&ruta)?.eq_ignore_ascii_case(hash) {
             return Err(Error::Paquete(format!(
@@ -162,7 +162,7 @@ fn verificar_interno(raiz: &Path, comprobar_sumas: bool) -> Result<PaqueteArranq
     }
     for req in ARCHIVOS_REQUERIDOS {
         if !listados.iter().any(|l| l == req) {
-            return Err(Error::Paquete(format!("falta {req} en SHA256SUMS")));
+            return Err(Error::Paquete(crate::tr!("falta {} en SHA256SUMS", req)));
         }
     }
     let pk = PaqueteArranque {

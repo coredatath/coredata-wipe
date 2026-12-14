@@ -1,8 +1,28 @@
-# CoreData Wipe
+<p align="center">
+  <img src="docs/logo.png" alt="CoreData Wipe logo" width="160">
+</p>
 
-**Remote, unattended secure erasure of Windows computers with [nwipe](https://github.com/martijnvanbrummelen/nwipe), with Secure Boot left on and no USB boot media.**
+<h1 align="center">CoreData Wipe</h1>
 
-[Leer en español](README.es.md)
+<p align="center">
+  <strong>Remote, unattended secure erasure of Windows computers</strong><br>
+  nwipe and ShredOS · Secure Boot stays on · no USB boot media · certificates and a PDF report for every computer
+</p>
+
+<p align="center">
+  <a href="https://github.com/coredatath/coredata-wipe/actions/workflows/build.yml"><img alt="Build" src="https://github.com/coredatath/coredata-wipe/actions/workflows/build.yml/badge.svg"></a>
+  <a href="https://github.com/coredatath/coredata-wipe/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/coredatath/coredata-wipe?label=release"></a>
+  <a href="LICENSE"><img alt="License: GPL-3.0-or-later" src="https://img.shields.io/badge/license-GPL--3.0--or--later-blue"></a>
+  <img alt="Platform: Windows 10 and 11" src="https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D6">
+</p>
+
+<p align="center">
+  <a href="#screenshots">Screenshots</a> ·
+  <a href="../../releases/latest">Download</a> ·
+  <a href="docs/HISTORY.md">Project history</a> ·
+  <a href="CHANGELOG.md">Changelog</a> ·
+  <a href="README.es.md">Leer en español</a>
+</p>
 
 > [!CAUTION]
 > CoreData Wipe **permanently destroys all data on every internal disk** of the computer it is run on. That is its purpose. Read [Safeguards](#safeguards) before using it, and try it in a virtual machine first.
@@ -47,6 +67,23 @@ The boot chain uses Debian's signed shim, GRUB and kernel. It therefore works on
 - **Secure Boot check before any change.** The app reads the firmware's `db` and predicts whether the signed boot chain will start. It refuses to continue on machines that will not boot it, such as Secured-core PCs.
 - **Reversible until restart.** "Undo" removes the boot entry and the partition and gives the space back to C:.
 
+## Screenshots
+
+The screenshots are from demo mode (`CDWIPE_DEMO=1`), which runs the whole wizard with a sample inventory and writes the boot files to a folder instead of the disk. The customer and the computer are fictional.
+
+| | |
+|---|---|
+| ![Start](docs/screenshots/01-start.png) | ![Customer templates](docs/screenshots/02-templates.png) |
+| **Start.** What the app will do, and the state of the bundled erasure environment. | **Template.** The built-in default configuration and the customer templates. |
+| ![Template editor](docs/screenshots/03-template-editor.png) | ![Machine check in progress](docs/screenshots/04-computer-check-running.png) |
+| **Template editor.** Provider, customer, erasure method, certificate options and logo. | **Machine check in progress.** Each part with its duration, and an estimate from earlier checks on the same computer. It can be cancelled. |
+| ![Machine check result](docs/screenshots/05-computer-check.png) | ![Work order](docs/screenshots/06-work-order.png) |
+| **Machine check result.** Blocking issues and warnings, hardware, Secure Boot, BitLocker and the disks that will be erased. | **Work order.** Order number, asset tag, serial number and notes, and the pre-erasure report. |
+| ![Confirmation](docs/screenshots/07-confirm.png) | ![Preparation](docs/screenshots/08-preparation.png) |
+| **Confirmation.** The technician types the serial number and accepts that the erasure cannot be undone. | **Preparation.** Each step as it runs. Until the restart, everything can be undone. |
+| ![About and language](docs/screenshots/09-about-language.png) | ![Pre-erasure report](docs/screenshots/10-pre-erasure-report.png) |
+| **About.** License, third-party components and the language selector. | **Pre-erasure report** (first page of the PDF). |
+
 ## Safeguards
 
 - The machine identity is checked twice: when the job is prepared, and again inside ShredOS before erasing. It uses the first useful identifier among the SMBIOS system serial, the system UUID and the baseboard serial; generic values ("To be filled by O.E.M.", empty, all zeros) are skipped. On mismatch the machine powers off without erasing, and the next start goes back to Windows. If no identifier is usable, the technician can skip the check explicitly, and the pre-erasure report records it.
@@ -62,29 +99,30 @@ The boot chain uses Debian's signed shim, GRUB and kernel. It therefore works on
 | Windows | Windows 10 or 11, 64-bit, UEFI mode, GPT system disk |
 | Secure Boot | Off, or on with the Microsoft UEFI CA 2011 or 2023 in `db` |
 | Memory | 2 GB or more (the erasure environment runs entirely in RAM) |
-| Disk | C: must be able to shrink by about 600 MB |
+| Disk | About 514 MB of unallocated space on the system disk, or C: able to shrink by about 600 MB |
 | Certificates | A FAT32 or exFAT USB stick connected during the erasure |
 
 Not supported: legacy BIOS mode, Secured-core PCs that do not trust the third-party CA, Windows on ARM.
 
 ## Project status
 
-Version 0.2 is a **test release**. It has not been used on customer machines yet.
+Version 0.5 is a **test release**. It has not been used on customer machines yet.
 
 | Area | Status |
 |---|---|
 | Boot chain with Secure Boot (2011-only, 2023-only and mixed `db`) | Tested in QEMU/OVMF |
 | Full erasure, certificates and report on USB | Tested in QEMU/OVMF |
 | Rejection of Secured-core firmware | Tested in QEMU/OVMF |
-| Windows steps (partition, `bcdedit`, BitLocker, undo) | **Not yet tested on real Windows** |
+| Machine check on Windows | Run on Windows in a Proxmox virtual machine and on the Windows runner of every CI build |
+| Windows preparation steps (partition, `bcdedit`, BitLocker, undo) | **Not yet confirmed on real Windows** |
 | Firmware from Dell, HP, Lenovo | Not yet tested |
 | Code signing | Pending |
 
-See [docs/TESTING.md](docs/TESTING.md) for the test plan.
+See [docs/TESTING.md](docs/TESTING.md) for the test plan and [docs/HISTORY.md](docs/HISTORY.md) for how the project got here, with every decision and test result.
 
 ## Install
 
-Download `CoreDataWipe-<version>-setup.exe` from [Releases](../../releases) and check it against `SHA256SUMS`. The installer accepts `/S` for silent installation.
+Download `CoreDataWipe-<version>-setup.exe` from the [latest release](../../releases/latest) and check it against `SHA256SUMS`. Every version, its notes and its source code are listed under [Releases](../../releases); the changes are summarized in [CHANGELOG.md](CHANGELOG.md). The installer accepts `/S` for silent installation.
 
 ## Updates
 
@@ -115,7 +153,9 @@ $cli = "C:\Program Files\CoreData Wipe\coredata-wipe.exe"
 | 4 | System error |
 | 5 | Cancelled |
 
-The interface and messages are currently in Spanish.
+### Language
+
+The interface, messages and the PDF report are available in Spanish and English. The app follows the Windows display language (Spanish if Windows is in Spanish, English otherwise); "About and licenses" has a selector, and `CDWIPE_IDIOMA=es` or `CDWIPE_IDIOMA=en` overrides both. The command line options and JSON field names are in Spanish in both cases, so scripts work the same everywhere.
 
 ## Building from source
 
@@ -137,7 +177,8 @@ instalador/construir_instalador.sh <exe dir> out/     # installer (NSIS)
 | `crates/gui` | Slint interface |
 | `boot/` | Script that builds the signed boot package from ShredOS and Debian, and the ShredOS start-up scripts |
 | `instalador/` | NSIS installer |
-| `docs/` | Architecture, building and testing |
+| `crates/gui/translations` | English translation of the screens (gettext `.po`) |
+| `docs/` | Architecture, building, testing, project history and screenshots |
 | `licenses/` | Licenses of bundled third-party components |
 
 ## License

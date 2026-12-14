@@ -59,3 +59,12 @@ nwipe runs with `--autonuke --nogui --nousb --nowait` plus the method, rounds an
 ## Undo
 
 Undo deletes the firmware boot entry, removes the ESP files (restoring a backed-up `grub.cfg`), deletes the CDWIPE partition, extends C: and resumes BitLocker. It is available until the restart, and afterwards too if the erasure did not start (for example after a serial number mismatch).
+
+## Languages
+
+The source texts are Spanish. English comes from two tables built into the executable:
+
+- the screens use Slint's `@tr()` with the gettext catalog `crates/gui/translations/en/LC_MESSAGES/coredata-wipe-gui.po`, compiled in by `build.rs` (`with_bundled_translations`);
+- texts built in Rust (machine-check messages, preparation log, errors, the PDF report) use the `tr!` macro of `crates/core/src/i18n.rs`, which looks them up in `crates/core/src/i18n_en.rs`.
+
+At start-up the app picks the language from `CDWIPE_IDIOMA`, then the saved choice (`idioma.txt` in the data folder), then the Windows display language. The command line and the JSON it prints keep Spanish identifiers in every language.

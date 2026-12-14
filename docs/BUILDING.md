@@ -46,10 +46,12 @@ The script copies the binaries, the boot package, `LICENSE`, `THIRD_PARTY_NOTICE
 
 `.github/workflows/release.yml` runs when a release is published. It builds the installer from the release's tag and attaches it to the release, together with `SHA256SUMS` and `sources-gpl-<tag>.tar` (the source packages of the GPL components).
 
+`.github/workflows/publish-releases.yml` is started by hand from the Actions tab ("Run workflow"). It creates the `vX.Y.Z` tag and the GitHub release of every version committed as `Release X.Y.Z: …`, with the notes of that version from `CHANGELOG.md`, and leaves existing tags and releases untouched. Only the newest version is marked as the latest. If the newest release has no installer yet, it builds it from the release's commit and attaches the installer, `SHA256SUMS` and `sources-gpl-<tag>.tar`. The logic is in `.github/scripts/publicar_versiones.sh`; run it with `--simular` to see what it would do.
+
 To make a release:
 
-1. Update the version in `Cargo.toml`, `crates/gui/recursos/app.rc`, `crates/gui/recursos/app.manifest`, `instalador/instalador.nsi` and `CHANGELOG.md`.
-2. Tag the commit with `git tag -a vX.Y.Z -m "CoreData Wipe X.Y.Z"` and push the tag.
-3. Create a draft release for that tag, review it and publish it.
+1. Update the version in `Cargo.toml`, `crates/gui/recursos/app.rc`, `crates/gui/recursos/app.manifest` and `instalador/instalador.nsi`, add the version to `CHANGELOG.md` and, if something was decided or tested, to `docs/HISTORY.md`.
+2. Merge it to `main` in a commit (or pull request title, when squashing) that starts with `Release X.Y.Z:`.
+3. Run the `publish-releases` workflow. Alternatively, tag the commit, create a draft release for the tag, review it and publish it: `release.yml` then attaches the files.
 
 Installed copies of the app offer the update as soon as the release is published.

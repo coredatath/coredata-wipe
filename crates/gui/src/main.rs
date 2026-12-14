@@ -16,12 +16,14 @@ use std::path::{Path, PathBuf};
 
 use coredata_wipe_core::actualizacion;
 use coredata_wipe_core::bootpkg::{self, PaqueteArranque};
+use coredata_wipe_core::i18n::{self, Idioma};
 use coredata_wipe_core::identidad::{Identidad, TipoIdentidad};
 use coredata_wipe_core::informe_pdf;
 use coredata_wipe_core::job::{normalizar_serial, Trabajo};
 use coredata_wipe_core::platform::{self, EstadoTrabajo};
 use coredata_wipe_core::preflight::{self, Diagnostico, Inventario, Nivel};
 use coredata_wipe_core::template::{Contacto, Metodo, Plantilla, Verificacion};
+use coredata_wipe_core::tr;
 use coredata_wipe_core::{plan, preparar, Error};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
@@ -178,7 +180,7 @@ fn refrescar_plantillas(ui: &AppWindow, seleccionar: Option<&Path>) {
         .map(|(i, (_, p))| PlantillaItem {
             nombre: s(&p.nombre),
             detalle: s(if i == 0 {
-                format!(
+                tr!(
                     "Sin datos de cliente · {}, {} ronda, {} · no se puede eliminar",
                     p.borrado.metodo.descripcion(),
                     p.borrado.rondas,
@@ -190,7 +192,7 @@ fn refrescar_plantillas(ui: &AppWindow, seleccionar: Option<&Path>) {
                     p.cliente.nombre,
                     p.borrado.metodo.descripcion(),
                     if p.logo_jpg_base64.is_some() {
-                        " · con logo"
+                        tr!(" · con logo")
                     } else {
                         ""
                     }
@@ -215,7 +217,7 @@ fn refrescar_plantillas(ui: &AppWindow, seleccionar: Option<&Path>) {
     if !errores.is_empty() {
         mensaje(
             ui,
-            format!("Plantillas no válidas: {}", errores.join("; ")),
+            tr!("Plantillas no válidas: {}", errores.join("; ")),
             true,
         );
     }
@@ -317,7 +319,7 @@ fn guardar_plantilla(ui: &AppWindow) -> coredata_wipe_core::Result<PathBuf> {
     });
     let es_otra = anterior.as_ref() != Some(&ruta);
     if es_otra && ruta.exists() {
-        return Err(Error::Plantilla(format!(
+        return Err(Error::Plantilla(tr!(
             "ya existe una plantilla llamada «{}»; use otro nombre",
             p.nombre
         )));
@@ -339,16 +341,16 @@ fn mostrar_diagnostico(ui: &AppWindow, inv: &Inventario, d: &Diagnostico) {
     };
     ui.set_datos_equipo(modelo(vec![
         dato(
-            "Fabricante y modelo",
+            tr!("Fabricante y modelo"),
             format!("{} {}", inv.fabricante, inv.modelo),
         ),
-        dato("Serial", inv.serial.clone()),
-        dato("Procesador", inv.cpu.clone()),
-        dato("Memoria RAM", gb(inv.ram_bytes)),
-        dato("Windows", inv.windows.clone()),
-        dato("Nombre del equipo", inv.nombre_equipo.clone()),
+        dato(tr!("Serial"), inv.serial.clone()),
+        dato(tr!("Procesador"), inv.cpu.clone()),
+        dato(tr!("Memoria RAM"), gb(inv.ram_bytes)),
+        dato(tr!("Windows"), inv.windows.clone()),
+        dato(tr!("Nombre del equipo"), inv.nombre_equipo.clone()),
         dato(
-            "Batería",
+            tr!("Batería"),
             inv.bateria
                 .as_ref()
                 .map(|b| {
@@ -356,42 +358,42 @@ fn mostrar_diagnostico(ui: &AppWindow, inv: &Inventario, d: &Diagnostico) {
                         "{}{}",
                         b.carga_pct.map(|c| format!("{c} %")).unwrap_or_default(),
                         match b.conectado_ac {
-                            Some(true) => " · conectado",
-                            Some(false) => " · SIN cargador",
+                            Some(true) => tr!(" · conectado"),
+                            Some(false) => tr!(" · SIN cargador"),
                             None => "",
                         }
                     )
                 })
-                .unwrap_or_else(|| "Sin batería".into()),
+                .unwrap_or_else(|| tr!("Sin batería").into()),
         ),
     ]));
     ui.set_datos_seguridad(modelo(vec![
-        dato("Firmware", inv.firmware.clone()),
+        dato(tr!("Firmware"), inv.firmware.clone()),
         dato(
-            "Secure Boot",
+            tr!("Secure Boot"),
             match inv.secure_boot {
-                Some(true) => "Activo".into(),
-                Some(false) => "Apagado".into(),
-                None => "Desconocido".into(),
+                Some(true) => tr!("Encendido").into(),
+                Some(false) => tr!("Apagado").into(),
+                None => tr!("Desconocido").into(),
             },
         ),
-        dato("Arranque del borrado", d.compatibilidad.descripcion()),
+        dato(tr!("Arranque del borrado"), d.compatibilidad.descripcion()),
         dato(
-            "BitLocker en C:",
+            tr!("BitLocker en C:"),
             inv.bitlocker
                 .as_ref()
-                .map(|b| format!("Protección {} · {}", b.proteccion, b.estado_volumen))
-                .unwrap_or_else(|| "No disponible".into()),
+                .map(|b| tr!("Protección {} · {}", b.proteccion, b.estado_volumen))
+                .unwrap_or_else(|| tr!("No disponible").into()),
         ),
         dato(
-            "Espacio para la partición",
+            tr!("Espacio para la partición"),
             if inv.disco_libre_bytes >= 514 * 1024 * 1024 {
-                format!(
+                tr!(
                     "{} sin asignar en el disco (no se reduce C:)",
                     gb(inv.disco_libre_bytes)
                 )
             } else {
-                format!("C: se puede reducir {}", gb(inv.c_reducible_bytes))
+                tr!("C: se puede reducir {}", gb(inv.c_reducible_bytes))
             },
         ),
     ]));
@@ -400,8 +402,8 @@ fn mostrar_diagnostico(ui: &AppWindow, inv: &Inventario, d: &Diagnostico) {
             .iter()
             .map(|dk| {
                 dato(
-                    &format!("Disco {}", dk.numero),
-                    format!(
+                    &tr!("Disco {}", dk.numero),
+                    tr!(
                         "{} · {} · {} {} · serial {}{}",
                         dk.modelo,
                         gb(dk.tamano_bytes),
@@ -413,7 +415,7 @@ fn mostrar_diagnostico(ui: &AppWindow, inv: &Inventario, d: &Diagnostico) {
                             &dk.serial
                         },
                         if dk.bus.eq_ignore_ascii_case("USB") {
-                            " · USB: no se borra"
+                            tr!(" · USB: no se borra")
                         } else {
                             ""
                         }
@@ -433,7 +435,7 @@ fn mostrar_diagnostico(ui: &AppWindow, inv: &Inventario, d: &Diagnostico) {
     ));
     ui.set_apto(d.apto);
     ui.set_veredicto(s(if d.apto {
-        format!(
+        tr!(
             "{} {} · verificación antes de borrar: {}. {}.",
             inv.fabricante,
             inv.modelo,
@@ -441,7 +443,7 @@ fn mostrar_diagnostico(ui: &AppWindow, inv: &Inventario, d: &Diagnostico) {
             d.compatibilidad.descripcion()
         )
     } else {
-        format!(
+        tr!(
             "{} bloqueo(s) impiden programar el borrado.",
             d.bloqueos().len()
         )
@@ -489,16 +491,17 @@ fn aplicar_diagnostico(ui: &AppWindow) {
         omitir.clone()
     };
     ui.set_puede_omitir(base.solo_bloqueos_omitibles() || !omitir.is_empty());
-    ui.set_omitir_texto(s(format!(
+    ui.set_omitir_texto(s(tr!(
         "Se omitirá: {}. Quedará registrado en la hoja de vida.",
         omitibles
             .iter()
             .map(|c| match c.as_str() {
-                "sin_identidad" => "la verificación de identidad del equipo en el arranque",
+                "sin_identidad" => tr!("la verificación de identidad del equipo en el arranque"),
                 "ram_insuficiente" =>
-                    "el mínimo de RAM (si ShredOS no arranca, el equipo vuelve a Windows)",
-                "arranque_indeterminado" =>
-                    "la comprobación de Secure Boot (si no arranca, el equipo vuelve a Windows)",
+                    tr!("el mínimo de RAM (si ShredOS no arranca, el equipo vuelve a Windows)"),
+                "arranque_indeterminado" => tr!(
+                    "la comprobación de Secure Boot (si no arranca, el equipo vuelve a Windows)"
+                ),
                 otro => otro,
             })
             .collect::<Vec<_>>()
@@ -576,7 +579,7 @@ fn reiniciar_pasos(ui: &AppWindow) {
             .iter()
             .enumerate()
             .map(|(i, (_, nombre))| PasoRevision {
-                nombre: s(nombre),
+                nombre: s(i18n::t(nombre)),
                 estado: if i == 0 { 1 } else { 0 },
                 tiempo: s(""),
             })
@@ -626,18 +629,16 @@ fn actualizar_reloj(ui: &AppWindow) {
     ui.set_revision_transcurrido(s(segundos(ms)));
     let h = historial_revisiones();
     ui.set_revision_estimado(s(if h.is_empty() {
-        "Primera revisión en este equipo: puede tardar hasta un minuto, sobre todo si hay que calcular cuánto se puede reducir C:. Puede seguir trabajando en otras pantallas mientras termina.".to_string()
+        tr!("Primera revisión en este equipo: puede tardar hasta un minuto, sobre todo si hay que calcular cuánto se puede reducir C:. Puede seguir trabajando en otras pantallas mientras termina.").to_string()
     } else {
         let promedio = h.iter().sum::<u64>() / h.len() as u64;
         if ms < promedio {
-            format!(
-                "En este equipo suele tardar unos {}; faltan unos {}.",
+            tr!("En este equipo suele tardar unos {}; faltan unos {}.",
                 segundos(promedio),
                 segundos(promedio - ms)
             )
         } else {
-            format!(
-                "En este equipo suele tardar unos {}; esta vez va más lenta, pero sigue avanzando.",
+            tr!("En este equipo suele tardar unos {}; esta vez va más lenta, pero sigue avanzando.",
                 segundos(promedio)
             )
         }
@@ -717,13 +718,13 @@ fn diagnosticar(ui: &AppWindow) {
                     ui.set_diagnostico_listo(false);
                     mensaje(
                         &ui,
-                        "Revisión cancelada. Pulse «Volver a revisar» para empezar de nuevo.",
+                        tr!("Revisión cancelada. Pulse «Volver a revisar» para empezar de nuevo."),
                         false,
                     );
                 }
                 Err(e) => {
                     ui.set_diagnostico_listo(false);
-                    mensaje(&ui, format!("No se pudo revisar el equipo: {e}"), true);
+                    mensaje(&ui, tr!("No se pudo revisar el equipo: {}", e), true);
                 }
             }
         });
@@ -759,7 +760,7 @@ fn trabajo_de_formulario(ui: &AppWindow) -> coredata_wipe_core::Result<Trabajo> 
 
 fn generar_informe(ui: &AppWindow) -> coredata_wipe_core::Result<PathBuf> {
     let plantilla = plantilla_seleccionada(ui)
-        .ok_or_else(|| Error::Plantilla("no hay plantilla seleccionada".into()))?;
+        .ok_or_else(|| Error::Plantilla(tr!("no hay plantilla seleccionada").into()))?;
     let trabajo = trabajo_de_formulario(ui)?;
     let (inv, version) = con_estado(|e| {
         (
@@ -767,7 +768,7 @@ fn generar_informe(ui: &AppWindow) -> coredata_wipe_core::Result<PathBuf> {
             e.paquete.as_ref().map(|p| p.version_shredos.clone()),
         )
     });
-    let inv = inv.ok_or_else(|| Error::Trabajo("primero revise el equipo".into()))?;
+    let inv = inv.ok_or_else(|| Error::Trabajo(tr!("primero revise el equipo").into()))?;
     let omitir = con_estado(|e| e.omitir.clone());
     let diag = preflight::evaluar_omitiendo(&inv, Some(&trabajo.serial_esperado), &omitir);
     let pdf = informe_pdf::generar(&informe_pdf::DatosInforme {
@@ -838,13 +839,13 @@ fn segundos_reinicio(indice: i32) -> Option<u32> {
 fn preparar_equipo(ui: &AppWindow) {
     let datos = (|| -> coredata_wipe_core::Result<_> {
         let plantilla = plantilla_seleccionada(ui)
-            .ok_or_else(|| Error::Plantilla("no hay plantilla seleccionada".into()))?;
+            .ok_or_else(|| Error::Plantilla(tr!("no hay plantilla seleccionada").into()))?;
         let trabajo = trabajo_de_formulario(ui)?;
         let (inv, paquete, demo) =
             con_estado(|e| (e.inventario.clone(), e.paquete.clone(), e.demo));
-        let inv = inv.ok_or_else(|| Error::Trabajo("primero revise el equipo".into()))?;
-        let paquete =
-            paquete.ok_or_else(|| Error::Paquete("no se encontró el sistema de borrado".into()))?;
+        let inv = inv.ok_or_else(|| Error::Trabajo(tr!("primero revise el equipo").into()))?;
+        let paquete = paquete
+            .ok_or_else(|| Error::Paquete(tr!("no se encontró el sistema de borrado").into()))?;
         Ok((plantilla, trabajo, inv, paquete, demo))
     })();
     let omitir = con_estado(|e| e.omitir.clone());
@@ -867,9 +868,9 @@ fn preparar_equipo(ui: &AppWindow) {
     std::thread::spawn(move || {
         let log = |t: &str| registrar_desde_hilo(&debil, t.to_string(), 0);
         let resultado = (|| -> coredata_wipe_core::Result<(Option<String>, bool)> {
-            log("Verificando la integridad del sistema de borrado...");
+            log(tr!("Verificando la integridad del sistema de borrado..."));
             let paquete = bootpkg::verificar(&paquete.raiz)?;
-            log("Revisando el equipo de nuevo antes de modificarlo...");
+            log(tr!("Revisando el equipo de nuevo antes de modificarlo..."));
             let inv = if demo {
                 inv_inicial
             } else {
@@ -885,15 +886,17 @@ fn preparar_equipo(ui: &AppWindow) {
                         .join(" | "),
                 ));
             }
-            log("Generando la configuración del borrado y la hoja de vida...");
+            log(tr!(
+                "Generando la configuración del borrado y la hoja de vida..."
+            ));
             let plan = plan::construir(&plantilla, &trabajo, &paquete, &inv, &diag)?;
             let informe;
             if demo {
                 let dir = platform::carpeta_datos().join("simulacion");
                 let _ = std::fs::remove_dir_all(&dir);
-                log("Modo demostración: se escriben los archivos en una carpeta en lugar del disco.");
+                log(tr!("Modo demostración: se escriben los archivos en una carpeta en lugar del disco."));
                 let (esp, part) = preparar::simular(&plan, &dir)?;
-                log(&format!(
+                log(&tr!(
                     "{} KB para la partición EFI y {} MB para la partición CDWIPE en {}",
                     esp / 1024,
                     part / (1024 * 1024),
@@ -930,19 +933,18 @@ fn preparar_equipo(ui: &AppWindow) {
                     if let Some(r) = &informe {
                         con_estado(|e| e.informe_pdf = Some(PathBuf::from(r)));
                     }
-                    agregar_registro(&ui, "Equipo preparado", 1);
+                    agregar_registro(&ui, tr!("Equipo preparado"), 1);
                     ui.set_ejecucion_estado(1);
                     ui.set_reinicio_pendiente(reinicia);
-                    ui.set_ejecucion_titulo(s("Equipo preparado para el borrado"));
+                    ui.set_ejecucion_titulo(s(tr!("Equipo preparado para el borrado")));
                     let texto = if demo {
-                        "Modo demostración: no se modificó el equipo. Revise la carpeta de simulación y la hoja de vida.".to_string()
+                        tr!("Modo demostración: no se modificó el equipo. Revise la carpeta de simulación y la hoja de vida.").to_string()
                     } else {
                         match reinicio {
-                            Some(seg) => format!(
-                                "Windows se reiniciará en {} y comenzará el borrado. Deje conectada la memoria USB para los certificados.",
-                                if seg >= 120 { format!("{} minutos", seg / 60) } else { format!("{seg} segundos") }
+                            Some(seg) => tr!("Windows se reiniciará en {} y comenzará el borrado. Deje conectada la memoria USB para los certificados.",
+                                if seg >= 120 { tr!("{} minutos", seg / 60) } else { tr!("{} segundos", seg) }
                             ),
-                            None => "El borrado comenzará en el próximo reinicio. Para cancelarlo use «Deshacer la preparación».".into(),
+                            None => tr!("El borrado comenzará en el próximo reinicio. Para cancelarlo use «Deshacer la preparación».").into(),
                         }
                     };
                     ui.set_ejecucion_texto(s(texto));
@@ -951,9 +953,8 @@ fn preparar_equipo(ui: &AppWindow) {
                 Err(e) => {
                     agregar_registro(&ui, &e.to_string(), 2);
                     ui.set_ejecucion_estado(2);
-                    ui.set_ejecucion_titulo(s("No se pudo preparar el equipo"));
-                    ui.set_ejecucion_texto(s(format!(
-                        "{e}\n\nSi alcanzó a modificar algo, use «Deshacer lo que se alcanzó a hacer» para dejar el equipo como estaba."
+                    ui.set_ejecucion_titulo(s(tr!("No se pudo preparar el equipo")));
+                    ui.set_ejecucion_texto(s(tr!("{}\n\nSi alcanzó a modificar algo, use «Deshacer lo que se alcanzó a hacer» para dejar el equipo como estaba.", e
                     )));
                 }
             }
@@ -971,12 +972,12 @@ fn deshacer(ui: &AppWindow) {
     std::thread::spawn(move || {
         let log = |t: &str| registrar_desde_hilo(&debil, t.to_string(), 0);
         let r = if demo {
-            log("Modo demostración: se borra la carpeta de simulación.");
+            log(tr!("Modo demostración: se borra la carpeta de simulación."));
             let _ = std::fs::remove_dir_all(platform::carpeta_datos().join("simulacion"));
             Ok(true)
         } else {
             if platform::cancelar_reinicio().is_ok() {
-                log("Reinicio programado cancelado");
+                log(tr!("Reinicio programado cancelado"));
             }
             let mut log_mut = |t: &str| log(t);
             preparar::deshacer(&mut log_mut)
@@ -986,19 +987,19 @@ fn deshacer(ui: &AppWindow) {
             let Some(ui) = d.upgrade() else { return };
             match r {
                 Ok(hubo) => {
-                    agregar_registro(&ui, "Listo", 1);
+                    agregar_registro(&ui, tr!("Listo"), 1);
                     ui.set_ejecucion_estado(3);
-                    ui.set_ejecucion_titulo(s("Preparación revertida"));
+                    ui.set_ejecucion_titulo(s(tr!("Preparación revertida")));
                     ui.set_ejecucion_texto(s(if hubo {
-                        "Se quitó la entrada de arranque y la partición CDWIPE. El equipo arrancará Windows normalmente."
+                        tr!("Se quitó la entrada de arranque y la partición CDWIPE. El equipo arrancará Windows normalmente.")
                     } else {
-                        "No había una preparación pendiente en este equipo."
+                        tr!("No había una preparación pendiente en este equipo.")
                     }));
                 }
                 Err(e) => {
                     agregar_registro(&ui, &e.to_string(), 2);
                     ui.set_ejecucion_estado(2);
-                    ui.set_ejecucion_titulo(s("No se pudo revertir por completo"));
+                    ui.set_ejecucion_titulo(s(tr!("No se pudo revertir por completo")));
                     ui.set_ejecucion_texto(s(e.to_string()));
                 }
             }
@@ -1015,8 +1016,7 @@ fn actualizar_pendiente(ui: &AppWindow) {
     match EstadoTrabajo::cargar() {
         Ok(Some(e)) => {
             ui.set_hay_pendiente(true);
-            ui.set_pendiente_texto(s(format!(
-                "Orden {} (serial {}), preparada el {}. Si el borrado no empezó, puede reiniciar ahora o deshacer la preparación.",
+            ui.set_pendiente_texto(s(tr!("Orden {} (serial {}), preparada el {}. Si el borrado no empezó, puede reiniciar ahora o deshacer la preparación.",
                 e.orden_trabajo,
                 e.serial,
                 e.fecha.get(..16).unwrap_or(&e.fecha).replace('T', " ")
@@ -1031,7 +1031,7 @@ fn actualizar_pendiente(ui: &AppWindow) {
 
 fn verificar_paquete(ui: &AppWindow) {
     ui.set_paquete_verificando(true);
-    ui.set_paquete_estado(s("Comprobando la integridad de los archivos..."));
+    ui.set_paquete_estado(s(tr!("Comprobando la integridad de los archivos...")));
     let debil = ui.as_weak();
     std::thread::spawn(move || {
         let ruta = bootpkg::ruta_predeterminada();
@@ -1043,16 +1043,16 @@ fn verificar_paquete(ui: &AppWindow) {
             match r {
                 Ok(p) => {
                     ui.set_paquete_ok(true);
-                    ui.set_paquete_estado(s(format!(
-                        "ShredOS {} con arranque firmado (shim de Microsoft, GRUB y Linux de Debian). Integridad verificada.",
+                    ui.set_paquete_estado(s(tr!("ShredOS {} con arranque firmado (shim de Microsoft, GRUB y Linux de Debian). Integridad verificada.",
                         p.version_shredos
                     )));
                     con_estado(|e| e.paquete = Some(p));
                 }
                 Err(e) => {
                     ui.set_paquete_ok(false);
-                    ui.set_paquete_estado(s(format!(
-                        "{e}. Reinstale CoreData Wipe. Carpeta esperada: {}",
+                    ui.set_paquete_estado(s(tr!(
+                        "{}. Reinstale CoreData Wipe. Carpeta esperada: {}",
+                        e,
                         ruta.display()
                     )));
                 }
@@ -1075,22 +1075,21 @@ fn buscar_actualizacion(ui: &AppWindow) {
             match r {
                 Ok(Some(p)) => {
                     registrar_en_disco(
-                        &format!("Hay una versión nueva publicada: {}", p.version_limpia()),
+                        &tr!("Hay una versión nueva publicada: {}", p.version_limpia()),
                         0,
                     );
                     let peso = p
                         .instalador()
-                        .map(|a| format!(" El instalador pesa {} MB.", a.tamano / (1024 * 1024)))
+                        .map(|a| tr!(" El instalador pesa {} MB.", a.tamano / (1024 * 1024)))
                         .unwrap_or_default();
-                    ui.set_actualizacion_texto(s(format!(
-                        "Está disponible la versión {} (usted tiene la {}).{}{}",
+                    ui.set_actualizacion_texto(s(tr!("Está disponible la versión {} (usted tiene la {}).{}{}",
                         p.version_limpia(),
                         coredata_wipe_core::VERSION,
                         peso,
                         if p.instalable() {
-                            " Al actualizar se descarga desde GitHub, se comprueba su suma SHA-256 y se instala; las plantillas y los informes se conservan."
+                            tr!(" Al actualizar se descarga desde GitHub, se comprueba su suma SHA-256 y se instala; las plantillas y los informes se conservan.")
                         } else {
-                            " Descárguela desde la página de la publicación."
+                            tr!(" Descárguela desde la página de la publicación.")
                         }
                     )));
                     ui.set_actualizacion_instalable(p.instalable());
@@ -1098,7 +1097,7 @@ fn buscar_actualizacion(ui: &AppWindow) {
                     con_estado(|e| e.actualizacion = Some(p));
                 }
                 Ok(None) => {}
-                Err(e) => registrar_en_disco(&format!("No se pudo buscar actualizaciones: {e}"), 0),
+                Err(e) => registrar_en_disco(&tr!("No se pudo buscar actualizaciones: {}", e), 0),
             }
         });
     });
@@ -1113,10 +1112,10 @@ fn resumen_confirmacion(ui: &AppWindow) {
     };
     let mut filas = Vec::new();
     if let Some(p) = &p {
-        filas.push(dato("Cliente", p.cliente.nombre.clone()));
+        filas.push(dato(tr!("Cliente"), p.cliente.nombre.clone()));
         filas.push(dato(
-            "Método",
-            format!(
+            tr!("Método"),
+            tr!(
                 "{} · {} ronda(s) · {}",
                 p.borrado.metodo.descripcion(),
                 p.borrado.rondas,
@@ -1124,11 +1123,14 @@ fn resumen_confirmacion(ui: &AppWindow) {
             ),
         ));
     }
-    filas.push(dato("Orden de trabajo", ui.get_t_orden().to_string()));
+    filas.push(dato(tr!("Orden de trabajo"), ui.get_t_orden().to_string()));
     if let Some(inv) = &inv {
-        filas.push(dato("Equipo", format!("{} {}", inv.fabricante, inv.modelo)));
         filas.push(dato(
-            "Verificación antes de borrar",
+            tr!("Equipo"),
+            format!("{} {}", inv.fabricante, inv.modelo),
+        ));
+        filas.push(dato(
+            tr!("Verificación antes de borrar"),
             Identidad::de_inventario(inv).descripcion(),
         ));
         let internos: Vec<_> = inv
@@ -1137,7 +1139,7 @@ fn resumen_confirmacion(ui: &AppWindow) {
             .filter(|d| !d.bus.eq_ignore_ascii_case("USB"))
             .collect();
         filas.push(dato(
-            "Discos que se borrarán",
+            tr!("Discos que se borrarán"),
             format!(
                 "{} ({})",
                 internos.len(),
@@ -1157,7 +1159,7 @@ fn ir(ui: &AppWindow, destino: i32) {
     match destino {
         2 => {
             if plantilla_seleccionada(ui).is_none() {
-                mensaje(ui, "Seleccione una plantilla.", true);
+                mensaje(ui, tr!("Seleccione una plantilla."), true);
                 return;
             }
             ui.set_editando(false);
@@ -1195,19 +1197,31 @@ fn ir(ui: &AppWindow, destino: i32) {
 
 // ---------------------------------------------------------------------------
 
-fn main() -> Result<(), slint::PlatformError> {
-    std::panic::set_hook(Box::new(|info| {
-        let ruta = platform::carpeta_datos().join("error.log");
-        let _ = std::fs::create_dir_all(platform::carpeta_datos());
-        let _ = std::fs::write(&ruta, format!("{}\n{info}\n", chrono::Local::now()));
-        eprintln!("{info}");
-    }));
+fn ruta_preferencia_idioma() -> PathBuf {
+    platform::carpeta_datos().join("idioma.txt")
+}
 
-    let ui = AppWindow::new()?;
-    let demo = !cfg!(windows) || std::env::var_os("CDWIPE_DEMO").is_some();
-    con_estado(|e| e.demo = demo);
-    ui.set_version(s(coredata_wipe_core::VERSION));
-    ui.set_modo_demo(demo);
+fn leer_preferencia_idioma() -> Option<String> {
+    std::fs::read_to_string(ruta_preferencia_idioma()).ok()
+}
+
+/// Cambia los textos de la ventana (los `@tr` de Slint) y el selector del diálogo «Acerca de».
+fn aplicar_idioma_interfaz(ui: &AppWindow, idioma: Idioma) {
+    let codigo = match idioma {
+        Idioma::Espanol => "",
+        Idioma::Ingles => "en",
+    };
+    if let Err(e) = slint::select_bundled_translation(codigo) {
+        eprintln!("no se pudo seleccionar el idioma {codigo}: {e}");
+    }
+    ui.set_idioma(match idioma {
+        Idioma::Espanol => 0,
+        Idioma::Ingles => 1,
+    });
+}
+
+/// Textos que arma el código en Rust y no se recalculan solos al cambiar de idioma.
+fn refrescar_textos(ui: &AppWindow) {
     ui.set_metodos(modelo(
         Metodo::TODOS.iter().map(|m| s(m.descripcion())).collect(),
     ));
@@ -1217,10 +1231,29 @@ fn main() -> Result<(), slint::PlatformError> {
             .map(|v| s(v.descripcion()))
             .collect(),
     ));
+    refrescar_plantillas(ui, None);
+    verificar_paquete(ui);
+}
+
+fn main() -> Result<(), slint::PlatformError> {
+    std::panic::set_hook(Box::new(|info| {
+        let ruta = platform::carpeta_datos().join("error.log");
+        let _ = std::fs::create_dir_all(platform::carpeta_datos());
+        let _ = std::fs::write(&ruta, format!("{}\n{info}\n", chrono::Local::now()));
+        eprintln!("{info}");
+    }));
+
+    let idioma = i18n::detectar(leer_preferencia_idioma().as_deref());
+    i18n::establecer(idioma);
+    let ui = AppWindow::new()?;
+    aplicar_idioma_interfaz(&ui, idioma);
+    let demo = !cfg!(windows) || std::env::var_os("CDWIPE_DEMO").is_some();
+    con_estado(|e| e.demo = demo);
+    ui.set_version(s(coredata_wipe_core::VERSION));
+    ui.set_modo_demo(demo);
     ui.set_registro(ModelRc::new(VecModel::<LineaRegistro>::default()));
-    refrescar_plantillas(&ui, None);
+    refrescar_textos(&ui);
     actualizar_pendiente(&ui);
-    verificar_paquete(&ui);
     buscar_actualizacion(&ui);
     // La revisión del equipo empieza de una vez, en segundo plano: cuando el técnico
     // llega a ese paso, normalmente ya terminó.
@@ -1242,13 +1275,12 @@ fn main() -> Result<(), slint::PlatformError> {
         let Some(ui) = d.upgrade() else { return };
         let Some(p) = con_estado(|e| e.actualizacion.clone()) else { return };
         if ui.get_pagina() == 5 && ui.get_ejecucion_estado() == 0 {
-            mensaje(&ui, "Espere a que termine la preparación antes de actualizar.", true);
+            mensaje(&ui, tr!("Espere a que termine la preparación antes de actualizar."), true);
             return;
         }
         let confirmado = rfd::MessageDialog::new()
-            .set_title("Actualizar CoreData Wipe")
-            .set_description(format!(
-                "Se descargará la versión {} desde GitHub, se comprobará su suma SHA-256 y se abrirá el instalador. CoreData Wipe se cerrará para que la instalación pueda continuar. ¿Actualizar ahora?",
+            .set_title(tr!("Actualizar CoreData Wipe"))
+            .set_description(tr!("Se descargará la versión {} desde GitHub, se comprobará su suma SHA-256 y se abrirá el instalador. CoreData Wipe se cerrará para que la instalación pueda continuar. ¿Actualizar ahora?",
                 p.version_limpia()
             ))
             .set_buttons(rfd::MessageButtons::YesNo)
@@ -1257,11 +1289,11 @@ fn main() -> Result<(), slint::PlatformError> {
             return;
         }
         if con_estado(|e| e.demo) {
-            mensaje(&ui, "Modo demostración: aquí se descargaría e instalaría la versión nueva.", false);
+            mensaje(&ui, tr!("Modo demostración: aquí se descargaría e instalaría la versión nueva."), false);
             return;
         }
         ui.set_actualizando(true);
-        mensaje(&ui, "Descargando la actualización...", false);
+        mensaje(&ui, tr!("Descargando la actualización..."), false);
         let debil = ui.as_weak();
         std::thread::spawn(move || {
             let r = actualizacion::descargar_e_instalar(&p);
@@ -1270,12 +1302,12 @@ fn main() -> Result<(), slint::PlatformError> {
                 ui.set_actualizando(false);
                 match r {
                     Ok(ruta) => {
-                        registrar_en_disco(&format!("Actualización verificada; se abre el instalador {ruta}"), 1);
+                        registrar_en_disco(&tr!("Actualización verificada; se abre el instalador {}", ruta), 1);
                         let _ = slint::quit_event_loop();
                     }
                     Err(e) => {
-                        registrar_en_disco(&format!("No se pudo actualizar: {e}"), 2);
-                        mensaje(&ui, format!("No se pudo actualizar: {e}"), true);
+                        registrar_en_disco(&tr!("No se pudo actualizar: {}", e), 2);
+                        mensaje(&ui, tr!("No se pudo actualizar: {}", e), true);
                     }
                 }
             });
@@ -1290,16 +1322,29 @@ fn main() -> Result<(), slint::PlatformError> {
     });
 
     let d = ui.as_weak();
+    ui.on_idioma_cambiado(move |i| {
+        let Some(ui) = d.upgrade() else { return };
+        let idioma = if i == 1 {
+            Idioma::Ingles
+        } else {
+            Idioma::Espanol
+        };
+        i18n::establecer(idioma);
+        aplicar_idioma_interfaz(&ui, idioma);
+        let _ = std::fs::create_dir_all(platform::carpeta_datos());
+        let _ = std::fs::write(ruta_preferencia_idioma(), idioma.codigo());
+        refrescar_textos(&ui);
+        if !ui.get_diagnosticando() {
+            diagnosticar(&ui);
+        }
+    });
+
+    let d = ui.as_weak();
     ui.on_nueva_plantilla(move || {
         let Some(ui) = d.upgrade() else { return };
         let mut p = Plantilla::ejemplo();
         p.nombre = String::new();
-        p.organizacion = Contacto {
-            nombre: "CoreData LLC".into(),
-            direccion: "coredata.pro".into(),
-            contacto: "Soporte CoreData".into(),
-            telefono: "c@coredata.pro".into(),
-        };
+        p.organizacion = Contacto::prestador_ejemplo();
         p.cliente = Contacto {
             nombre: String::new(),
             direccion: String::new(),
@@ -1337,7 +1382,7 @@ fn main() -> Result<(), slint::PlatformError> {
     ui.on_duplicar_plantilla(move || {
         let Some(ui) = d.upgrade() else { return };
         if let Some(mut p) = plantilla_seleccionada(&ui) {
-            p.nombre = format!("{} (copia)", p.nombre);
+            p.nombre = tr!("{} (copia)", p.nombre);
             plantilla_a_formulario(&ui, &p);
             con_estado(|e| e.editando = None);
             ui.set_editando_nueva(true);
@@ -1352,12 +1397,12 @@ fn main() -> Result<(), slint::PlatformError> {
             Ok(ruta) => {
                 ui.set_editando(false);
                 refrescar_plantillas(&ui, Some(&ruta));
-                mensaje(&ui, "Plantilla guardada.", false);
+                mensaje(&ui, tr!("Plantilla guardada."), false);
                 // El inventario no cambia, pero la hoja de vida sí: se vuelve a generar al pedirla.
                 con_estado(|e| e.informe_pdf = None);
                 ui.set_informe_ruta(s(""));
             }
-            Err(e) => mensaje(&ui, format!("No se guardó: {e}"), true),
+            Err(e) => mensaje(&ui, tr!("No se guardó: {}", e), true),
         }
     });
 
@@ -1373,8 +1418,8 @@ fn main() -> Result<(), slint::PlatformError> {
     ui.on_importar_plantilla(move || {
         let Some(ui) = d.upgrade() else { return };
         let Some(origen) = rfd::FileDialog::new()
-            .set_title("Importar plantilla")
-            .add_filter("Plantilla CoreData Wipe", &["cdwipe"])
+            .set_title(tr!("Importar plantilla"))
+            .add_filter(tr!("Plantilla CoreData Wipe"), &["cdwipe"])
             .pick_file()
         else {
             return;
@@ -1391,9 +1436,9 @@ fn main() -> Result<(), slint::PlatformError> {
         match r {
             Ok(ruta) => {
                 refrescar_plantillas(&ui, Some(&ruta));
-                mensaje(&ui, "Plantilla importada.", false);
+                mensaje(&ui, tr!("Plantilla importada."), false);
             }
-            Err(e) => mensaje(&ui, format!("No se importó: {e}"), true),
+            Err(e) => mensaje(&ui, tr!("No se importó: {}", e), true),
         }
     });
 
@@ -1405,8 +1450,8 @@ fn main() -> Result<(), slint::PlatformError> {
             return;
         };
         let Some(destino) = rfd::FileDialog::new()
-            .set_title("Exportar plantilla")
-            .add_filter("Plantilla CoreData Wipe", &["cdwipe"])
+            .set_title(tr!("Exportar plantilla"))
+            .add_filter(tr!("Plantilla CoreData Wipe"), &["cdwipe"])
             .set_file_name(nombre_archivo_plantilla(&p.nombre))
             .save_file()
         else {
@@ -1419,10 +1464,10 @@ fn main() -> Result<(), slint::PlatformError> {
         match r {
             Ok(()) => mensaje(
                 &ui,
-                format!("Plantilla exportada a {}", destino.display()),
+                tr!("Plantilla exportada a {}", destino.display()),
                 false,
             ),
-            Err(e) => mensaje(&ui, format!("No se exportó: {e}"), true),
+            Err(e) => mensaje(&ui, tr!("No se exportó: {}", e), true),
         }
     });
 
@@ -1437,18 +1482,15 @@ fn main() -> Result<(), slint::PlatformError> {
             return;
         };
         let confirmado = rfd::MessageDialog::new()
-            .set_title("Eliminar plantilla")
-            .set_description(format!(
-                "¿Eliminar la plantilla «{}» de este equipo?",
-                p.nombre
-            ))
+            .set_title(tr!("Eliminar plantilla"))
+            .set_description(tr!("¿Eliminar la plantilla «{}» de este equipo?", p.nombre))
             .set_buttons(rfd::MessageButtons::YesNo)
             .show();
         if confirmado == rfd::MessageDialogResult::Yes {
             let _ = std::fs::remove_file(&ruta);
             ui.set_plantilla_sel(0);
             refrescar_plantillas(&ui, None);
-            mensaje(&ui, "Plantilla eliminada.", false);
+            mensaje(&ui, tr!("Plantilla eliminada."), false);
         }
     });
 
@@ -1456,8 +1498,8 @@ fn main() -> Result<(), slint::PlatformError> {
     ui.on_cargar_logo(move || {
         let Some(ui) = d.upgrade() else { return };
         let Some(ruta) = rfd::FileDialog::new()
-            .set_title("Logo de la empresa")
-            .add_filter("Imagen", &["png", "jpg", "jpeg"])
+            .set_title(tr!("Logo de la empresa"))
+            .add_filter(tr!("Imagen"), &["png", "jpg", "jpeg"])
             .pick_file()
         else {
             return;
@@ -1471,7 +1513,7 @@ fn main() -> Result<(), slint::PlatformError> {
                 con_estado(|e| e.logo = Some(jpg));
                 mensaje(&ui, "", false);
             }
-            Err(e) => mensaje(&ui, format!("No se pudo usar la imagen: {e}"), true),
+            Err(e) => mensaje(&ui, tr!("No se pudo usar la imagen: {}", e), true),
         }
     });
 
@@ -1501,10 +1543,10 @@ fn main() -> Result<(), slint::PlatformError> {
         match generar_informe(&ui) {
             Ok(ruta) => {
                 ui.set_informe_ruta(s(ruta.display().to_string()));
-                mensaje(&ui, "Hoja de vida generada.", false);
+                mensaje(&ui, tr!("Hoja de vida generada."), false);
                 abrir(&ruta);
             }
-            Err(e) => mensaje(&ui, format!("No se generó la hoja de vida: {e}"), true),
+            Err(e) => mensaje(&ui, tr!("No se generó la hoja de vida: {}", e), true),
         }
     });
 
@@ -1513,7 +1555,7 @@ fn main() -> Result<(), slint::PlatformError> {
         let Some(ui) = d.upgrade() else { return };
         match con_estado(|e| e.informe_pdf.clone()) {
             Some(r) if r.exists() => abrir(&r),
-            _ => mensaje(&ui, "Todavía no hay una hoja de vida generada.", true),
+            _ => mensaje(&ui, tr!("Todavía no hay una hoja de vida generada."), true),
         }
     });
 
@@ -1561,15 +1603,15 @@ fn main() -> Result<(), slint::PlatformError> {
         if con_estado(|e| e.demo) {
             mensaje(
                 &ui,
-                "Modo demostración: aquí Windows se reiniciaría y comenzaría el borrado.",
+                tr!("Modo demostración: aquí Windows se reiniciaría y comenzaría el borrado."),
                 false,
             );
             return;
         }
         let _ = platform::cancelar_reinicio();
         match platform::reiniciar(5) {
-            Ok(()) => mensaje(&ui, "Reiniciando en 5 segundos...", false),
-            Err(e) => mensaje(&ui, format!("No se pudo reiniciar: {e}"), true),
+            Ok(()) => mensaje(&ui, tr!("Reiniciando en 5 segundos..."), false),
+            Err(e) => mensaje(&ui, tr!("No se pudo reiniciar: {}", e), true),
         }
     });
 
@@ -1585,11 +1627,11 @@ fn main() -> Result<(), slint::PlatformError> {
                 }
                 mensaje(
                     &ui,
-                    "Reinicio cancelado. El borrado empezará en el próximo reinicio, salvo que deshaga la preparación.",
+                    tr!("Reinicio cancelado. El borrado empezará en el próximo reinicio, salvo que deshaga la preparación."),
                     false,
                 );
             }
-            Err(e) => mensaje(&ui, format!("No se pudo cancelar: {e}"), true),
+            Err(e) => mensaje(&ui, tr!("No se pudo cancelar: {}", e), true),
         }
     });
 
@@ -1597,9 +1639,9 @@ fn main() -> Result<(), slint::PlatformError> {
     ui.on_deshacer(move || {
         let Some(ui) = d.upgrade() else { return };
         let confirmado = rfd::MessageDialog::new()
-            .set_title("Deshacer la preparación")
+            .set_title(tr!("Deshacer la preparación"))
             .set_description(
-                "Se cancelará el borrado: se quita la entrada de arranque y la partición CDWIPE, y C: recupera su espacio. ¿Continuar?",
+                tr!("Se cancelará el borrado: se quita la entrada de arranque y la partición CDWIPE, y C: recupera su espacio. ¿Continuar?"),
             )
             .set_buttons(rfd::MessageButtons::YesNo)
             .show();

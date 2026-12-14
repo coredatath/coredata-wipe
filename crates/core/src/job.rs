@@ -56,26 +56,26 @@ impl Trabajo {
         let ot = self.orden_trabajo.trim();
         if ot.is_empty() || ot.len() > 64 {
             return Err(Error::Trabajo(
-                "la orden de trabajo debe tener entre 1 y 64 caracteres".into(),
+                crate::tr!("la orden de trabajo debe tener entre 1 y 64 caracteres").into(),
             ));
         }
         let permitido = |c: char| c.is_ascii_alphanumeric() || "-_./ #".contains(c);
         if !ot.chars().all(permitido) {
             return Err(Error::Trabajo(
-                "la orden de trabajo solo admite letras, números y - _ . / # espacio".into(),
+                crate::tr!("la orden de trabajo solo admite letras, números y - _ . / # espacio")
+                    .into(),
             ));
         }
         if let Some(a) = &self.etiqueta_activo {
             if a.len() > 64 || !a.trim().chars().all(permitido) {
                 return Err(Error::Trabajo(
-                    "la etiqueta de activo solo admite letras, números y - _ . / # espacio (máx. 64)"
-                        .into(),
+                    crate::tr!("la etiqueta de activo solo admite letras, números y - _ . / # espacio (máx. 64)").into(),
                 ));
             }
         }
         let serial = normalizar_serial(&self.serial_esperado);
         if !serial.is_empty() && serial_es_generico(&serial) {
-            return Err(Error::Trabajo(format!(
+            return Err(Error::Trabajo(crate::tr!(
                 "el serial \"{}\" es genérico; no sirve para identificar el equipo",
                 self.serial_esperado
             )));
@@ -84,7 +84,7 @@ impl Trabajo {
             .chars()
             .all(|c| c.is_ascii_alphanumeric() || "-_./".contains(c))
         {
-            return Err(Error::Trabajo(format!(
+            return Err(Error::Trabajo(crate::tr!(
                 "el serial \"{}\" contiene caracteres no admitidos",
                 self.serial_esperado
             )));

@@ -4,6 +4,22 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-14
+
+### Added
+
+- English interface. The app follows the Windows display language: Spanish when Windows is in Spanish, English otherwise. "About and licenses" has a language selector; the choice is saved in `%ProgramData%\CoreDataWipe\idioma.txt`. The environment variable `CDWIPE_IDIOMA=es|en` overrides both.
+- Everything the technician reads is translated: screens, machine-check messages, preparation log, error messages and the pre-erasure PDF report (its file name too). The screen texts are in `crates/gui/translations/en/LC_MESSAGES/coredata-wipe-gui.po` and the rest in `crates/core/src/i18n_en.rs`. A test fails if a marked text has no English translation.
+- Screenshots of every step in `docs/screenshots/`, shown in the README.
+- `docs/HISTORY.md`: the project from the first idea to this version, with the decisions taken, the alternatives that were rejected and the test evidence.
+- `publish-releases` workflow, started by hand from the Actions tab. It creates the `vX.Y.Z` tag and GitHub release of every version committed as "Release X.Y.Z: …", with its notes from this file, and attaches the installer, `SHA256SUMS` and the GPL sources to the newest one.
+
+### Changed
+
+- New logo: application and installer icon, sidebar and "About" dialog, README header and an image for the repository's social preview (`docs/social-preview.png`).
+- The default configuration, new templates and the example template use a fictitious service provider ("Servicios TI Ejemplo S.A.S." / "Example IT Services LLC", `example.com`) instead of CoreData's own details.
+- The demo inventory (`ejemplos/inventario_simulado.json`) describes a typical laptop instead of the QEMU machine it was captured from.
+
 ## [0.4.1] - 2026-12-14
 
 ### Changed
@@ -82,13 +98,16 @@ First public release, for testing.
 
 ## [0.1.0] - 2026-12-10
 
+Internal prototype, never published as a release; see [docs/HISTORY.md](docs/HISTORY.md).
+
 ### Added
 
 - Command-line tool: machine check, templates, preparation, undo.
 - Signed boot chain built from Debian 13 (shim, GRUB, Linux 6.12) and ShredOS 0.43.1.
 - Serial number check inside ShredOS before erasing.
 
-[Unreleased]: ../../compare/v0.4.1...HEAD
+[Unreleased]: ../../compare/v0.5.0...HEAD
+[0.5.0]: ../../releases/tag/v0.5.0
 [0.4.1]: ../../releases/tag/v0.4.1
 [0.4.0]: ../../releases/tag/v0.4.0
 [0.3.0]: ../../releases/tag/v0.3.0
@@ -96,4 +115,4 @@ First public release, for testing.
 [0.2.2]: ../../releases/tag/v0.2.2
 [0.2.1]: ../../releases/tag/v0.2.1
 [0.2.0]: ../../releases/tag/v0.2.0
-[0.1.0]: ../../releases/tag/v0.1.0
+[0.1.0]: docs/HISTORY.md#010--internal-prototype-not-published

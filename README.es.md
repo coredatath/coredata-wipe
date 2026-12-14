@@ -1,8 +1,28 @@
-# CoreData Wipe
+<p align="center">
+  <img src="docs/logo.png" alt="Logo de CoreData Wipe" width="160">
+</p>
 
-**Borrado seguro, remoto y desatendido de equipos Windows con [nwipe](https://github.com/martijnvanbrummelen/nwipe), sin apagar Secure Boot y sin memoria USB de arranque.**
+<h1 align="center">CoreData Wipe</h1>
 
-[Read in English](README.md)
+<p align="center">
+  <strong>Borrado seguro, remoto y desatendido de equipos Windows</strong><br>
+  nwipe y ShredOS · Secure Boot sigue activo · sin memoria USB de arranque · certificados y hoja de vida en PDF por cada equipo
+</p>
+
+<p align="center">
+  <a href="https://github.com/coredatath/coredata-wipe/actions/workflows/build.yml"><img alt="Compilación" src="https://github.com/coredatath/coredata-wipe/actions/workflows/build.yml/badge.svg"></a>
+  <a href="https://github.com/coredatath/coredata-wipe/releases/latest"><img alt="Última versión" src="https://img.shields.io/github/v/release/coredatath/coredata-wipe?label=versi%C3%B3n"></a>
+  <a href="LICENSE"><img alt="Licencia: GPL-3.0-or-later" src="https://img.shields.io/badge/licencia-GPL--3.0--or--later-blue"></a>
+  <img alt="Plataforma: Windows 10 y 11" src="https://img.shields.io/badge/plataforma-Windows%2010%20%7C%2011-0078D6">
+</p>
+
+<p align="center">
+  <a href="#capturas-de-pantalla">Capturas</a> ·
+  <a href="../../releases/latest">Descargar</a> ·
+  <a href="docs/HISTORY.md">Historia del proyecto</a> ·
+  <a href="CHANGELOG.md">Cambios</a> ·
+  <a href="README.md">Read in English</a>
+</p>
 
 > [!CAUTION]
 > CoreData Wipe **destruye de forma permanente todos los datos de todos los discos internos** del equipo donde se ejecuta. Para eso existe. Lea las [salvaguardas](#salvaguardas) antes de usarlo y pruébelo primero en una máquina virtual.
@@ -47,6 +67,23 @@ La cadena de arranque usa el shim, el GRUB y el kernel firmados de Debian. Por e
 - **Revisión de Secure Boot antes de cualquier cambio.** La aplicación lee la base `db` del firmware y predice si la cadena firmada arrancará. No continúa en equipos que no la arrancarían, como los equipos Secured-core.
 - **Reversible hasta el reinicio.** «Deshacer» quita la entrada de arranque y la partición, y devuelve el espacio a C:.
 
+## Capturas de pantalla
+
+Las capturas están en inglés y se tomaron en modo demostración (`CDWIPE_DEMO=1`), que recorre todo el asistente con un inventario de ejemplo y escribe los archivos de arranque en una carpeta en lugar del disco. El cliente y el equipo son ficticios. En un Windows en español la aplicación se ve en español.
+
+| | |
+|---|---|
+| ![Inicio](docs/screenshots/01-start.png) | ![Plantillas](docs/screenshots/02-templates.png) |
+| **Inicio.** Lo que hará la aplicación y el estado del sistema de borrado incluido. | **Plantilla.** La configuración predeterminada y las plantillas de los clientes. |
+| ![Editor de plantillas](docs/screenshots/03-template-editor.png) | ![Revisión en curso](docs/screenshots/04-computer-check-running.png) |
+| **Editor de plantillas.** Prestador, cliente, método de borrado, opciones del certificado y logo. | **Revisión en curso.** Cada parte con su duración y un estimado según las revisiones anteriores en el mismo equipo. Se puede cancelar. |
+| ![Resultado de la revisión](docs/screenshots/05-computer-check.png) | ![Orden de trabajo](docs/screenshots/06-work-order.png) |
+| **Resultado de la revisión.** Bloqueos y avisos, hardware, Secure Boot, BitLocker y los discos que se borrarán. | **Orden de trabajo.** Número de orden, activo, serial y observaciones, y la hoja de vida. |
+| ![Confirmación](docs/screenshots/07-confirm.png) | ![Preparación](docs/screenshots/08-preparation.png) |
+| **Confirmación.** El técnico escribe el serial y acepta que el borrado es irreversible. | **Preparación.** Cada paso a medida que avanza. Hasta el reinicio todo se puede deshacer. |
+| ![Acerca de e idioma](docs/screenshots/09-about-language.png) | ![Hoja de vida](docs/screenshots/10-pre-erasure-report.png) |
+| **Acerca de.** Licencia, componentes de terceros y el selector de idioma. | **Hoja de vida** (primera página del PDF). |
+
 ## Salvaguardas
 
 - La identidad del equipo se comprueba dos veces: al preparar el trabajo y otra vez dentro de ShredOS antes de borrar. Se usa el primer identificador útil entre el serial SMBIOS del sistema, el UUID del sistema y el serial de la placa base; los valores genéricos ("To be filled by O.E.M.", vacíos o solo ceros) se descartan. Si no coincide, el equipo se apaga sin borrar y el siguiente arranque vuelve a Windows. Si ningún identificador sirve, el técnico puede omitir la verificación de forma explícita, y queda registrado en la hoja de vida.
@@ -62,29 +99,30 @@ La cadena de arranque usa el shim, el GRUB y el kernel firmados de Debian. Por e
 | Windows | Windows 10 u 11 de 64 bits, en modo UEFI, con disco de sistema GPT |
 | Secure Boot | Apagado, o activo con la Microsoft UEFI CA 2011 o 2023 en `db` |
 | Memoria | 2 GB o más (el entorno de borrado corre completo en RAM) |
-| Disco | C: debe poder reducirse unos 600 MB |
+| Disco | Unos 514 MB sin asignar en el disco del sistema, o que C: pueda reducirse unos 600 MB |
 | Certificados | Una memoria USB en FAT32 o exFAT conectada durante el borrado |
 
 No se admiten: modo BIOS heredado, equipos Secured-core que no confían en la CA de terceros, Windows en ARM.
 
 ## Estado del proyecto
 
-La versión 0.2 es una **versión de prueba**. Todavía no se ha usado en equipos de clientes.
+La versión 0.5 es una **versión de prueba**. Todavía no se ha usado en equipos de clientes.
 
 | Área | Estado |
 |---|---|
 | Cadena de arranque con Secure Boot (`db` solo 2011, solo 2023 y mixta) | Probada en QEMU/OVMF |
 | Borrado completo, certificados y hoja de vida en la USB | Probados en QEMU/OVMF |
 | Rechazo de firmware Secured-core | Probado en QEMU/OVMF |
-| Pasos en Windows (partición, `bcdedit`, BitLocker, deshacer) | **Aún sin probar en Windows real** |
+| Revisión del equipo en Windows | Ejecutada en Windows en una máquina virtual de Proxmox y en el Windows de cada compilación de CI |
+| Pasos de preparación en Windows (partición, `bcdedit`, BitLocker, deshacer) | **Aún sin confirmar en Windows real** |
 | Firmware de Dell, HP y Lenovo | Aún sin probar |
 | Firma de código | Pendiente |
 
-El plan de pruebas está en [docs/TESTING.md](docs/TESTING.md).
+El plan de pruebas está en [docs/TESTING.md](docs/TESTING.md), y la historia del proyecto, con cada decisión y cada resultado de prueba, en [docs/HISTORY.md](docs/HISTORY.md) (en inglés).
 
 ## Instalación
 
-Descargue `CoreDataWipe-<versión>-setup.exe` desde [Releases](../../releases) y verifíquelo con `SHA256SUMS`. El instalador acepta `/S` para instalar en silencio.
+Descargue `CoreDataWipe-<versión>-setup.exe` desde la [última publicación](../../releases/latest) y verifíquelo con `SHA256SUMS`. Todas las versiones, con sus notas y su código fuente, están en [Releases](../../releases); los cambios se resumen en [CHANGELOG.md](CHANGELOG.md). El instalador acepta `/S` para instalar en silencio.
 
 ## Actualizaciones
 
@@ -114,6 +152,10 @@ $cli = "C:\Program Files\CoreData Wipe\coredata-wipe.exe"
 | 3 | Plantilla, trabajo o paquete de arranque inválido |
 | 4 | Error del sistema |
 | 5 | Cancelado |
+
+### Idioma
+
+La interfaz, los mensajes y la hoja de vida en PDF están en español y en inglés. La aplicación sigue el idioma de pantalla de Windows (español si Windows está en español, inglés en los demás casos); «Acerca de y licencias» tiene un selector, y `CDWIPE_IDIOMA=es` o `CDWIPE_IDIOMA=en` manda sobre ambos. Las opciones de la línea de comandos y los nombres de los campos JSON están en español en ambos casos, para que los scripts funcionen igual en todas partes.
 
 ## Compilar desde el código
 

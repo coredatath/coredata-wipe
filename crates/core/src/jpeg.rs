@@ -17,12 +17,12 @@ pub fn dimensiones(jpg: &[u8]) -> Result<(u16, u16)> {
 /// Devuelve (ancho, alto, componentes de color) del marcador SOF.
 pub fn sof(jpg: &[u8]) -> Result<(u16, u16, u8)> {
     if jpg.len() < 4 || jpg[0] != 0xFF || jpg[1] != 0xD8 {
-        return Err(Error::Logo("no es un archivo JPEG".into()));
+        return Err(Error::Logo(crate::tr!("no es un archivo JPEG").into()));
     }
     let mut i = 2;
     while i + 4 <= jpg.len() {
         if jpg[i] != 0xFF {
-            return Err(Error::Logo("estructura JPEG inválida".into()));
+            return Err(Error::Logo(crate::tr!("estructura JPEG inválida").into()));
         }
         let marcador = jpg[i + 1];
         // Marcadores sin longitud

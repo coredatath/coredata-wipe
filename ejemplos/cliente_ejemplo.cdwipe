@@ -2,10 +2,10 @@
   "version": 1,
   "nombre": "Alquileres Ejemplo - estándar",
   "organizacion": {
-    "nombre": "CoreData LLC",
-    "direccion": "coredata.pro",
-    "contacto": "Soporte CoreData",
-    "telefono": "c@coredata.pro"
+    "nombre": "Servicios TI Ejemplo S.A.S.",
+    "direccion": "www.example.com",
+    "contacto": "Mesa de servicio",
+    "telefono": "soporte@example.com · +1 555 0100"
   },
   "cliente": {
     "nombre": "Cliente de Ejemplo SAS",

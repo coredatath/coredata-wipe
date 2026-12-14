@@ -221,7 +221,7 @@ component Pie inherits HorizontalLayout {
 }
 
 export component AppWindow inherits Window {
-    title: "CoreData Wipe";
+    title: @tr("CoreData Wipe");
     icon: @image-url("icono.png");
     preferred-width: 1060px;
     preferred-height: 740px;
@@ -238,6 +238,8 @@ export component AppWindow inherits Window {
     in property <string> mensaje;
     in property <bool> mensaje-error;
     in-out property <bool> mostrar-acerca: false;
+    in-out property <int> idioma: 0;
+    callback idioma-cambiado(int);
 
     // Actualizaciones
     in property <bool> actualizacion-disponible;
@@ -299,7 +301,7 @@ export component AppWindow inherits Window {
     in property <string> serial-detectado;
     in property <bool> serial-obligatorio: true;
     in property <string> identidad-texto;
-    in property <string> confirmacion-etiqueta: "serial del equipo";
+    in property <string> confirmacion-etiqueta: @tr("serial del equipo");
     in property <string> confirmacion-valor;
     in property <bool> puede-omitir;
     in property <string> omitir-texto;
@@ -359,25 +361,25 @@ export component AppWindow inherits Window {
                     padding-bottom: 18px;
                     Image {
                         source: @image-url("icono.png");
-                        width: 34px;
-                        height: 34px;
+                        width: 40px;
+                        height: 40px;
                     }
                     VerticalLayout {
                         alignment: center;
                         Text {
-                            text: "CoreData Wipe";
+                            text: @tr("CoreData Wipe");
                             color: white;
                             font-size: 17px;
                             font-weight: 700;
                         }
                         Text {
-                            text: "Borrado seguro remoto";
+                            text: @tr("Borrado seguro remoto");
                             color: #ffffffb3;
                             font-size: 11px;
                         }
                     }
                 }
-                for p[i] in ["Inicio", "Plantilla", "Equipo", "Trabajo", "Confirmar", "Preparación"]: PasoLateral {
+                for p[i] in [@tr("Inicio"), @tr("Plantilla"), @tr("Equipo"), @tr("Trabajo"), @tr("Confirmar"), @tr("Preparación")]: PasoLateral {
                     numero: i + 1;
                     texto: p;
                     actual: root.pagina == i;
@@ -393,14 +395,14 @@ export component AppWindow inherits Window {
                     border-radius: 6px;
                     background: #ffb02033;
                     Text {
-                        text: "Modo demostración:\nno se modifica el equipo";
+                        text: @tr("Modo demostración:\nno se modifica el equipo");
                         color: #ffd58a;
                         font-size: 11px;
                         horizontal-alignment: center;
                     }
                 }
                 if root.actualizacion-disponible: Text {
-                    text: "● Actualización disponible";
+                    text: @tr("● Actualización disponible");
                     color: #ffd58a;
                     font-size: 11px;
                     TouchArea {
@@ -413,12 +415,12 @@ export component AppWindow inherits Window {
                     }
                 }
                 Text {
-                    text: "Versión " + root.version + " · CoreData LLC";
+                    text: @tr("Versión {} · CoreData LLC", root.version);
                     color: #ffffff8c;
                     font-size: 11px;
                 }
                 Text {
-                    text: "Acerca de y licencias";
+                    text: @tr("Acerca de y licencias");
                     color: #9cc6f5;
                     font-size: 11px;
                     TouchArea {
@@ -442,21 +444,21 @@ export component AppWindow inherits Window {
                     padding: 32px;
                     spacing: 16px;
                     Titulo {
-                        text: "Borrado seguro de equipos";
+                        text: @tr("Borrado seguro de equipos");
                     }
                     Subtitulo {
-                        text: "Prepara este equipo para borrar todos sus discos internos con nwipe sin memoria USB de arranque. Al reiniciar se inicia el sistema de borrado con Secure Boot activo, se verifica la identidad del equipo y, al terminar, los certificados quedan en la memoria USB conectada.";
+                        text: @tr("Prepara este equipo para borrar todos sus discos internos con nwipe sin memoria USB de arranque. Al reiniciar se inicia el sistema de borrado con Secure Boot activo, se verifica la identidad del equipo y, al terminar, los certificados quedan en la memoria USB conectada.");
                     }
                     if root.actualizacion-disponible: Aviso {
                         tipo: 0;
-                        titulo: "Hay una versión nueva de CoreData Wipe";
+                        titulo: @tr("Hay una versión nueva de CoreData Wipe");
                         texto: root.actualizacion-texto;
                         HorizontalLayout {
                             spacing: 10px;
                             padding-top: 6px;
                             alignment: start;
                             if root.actualizacion-instalable: Button {
-                                text: root.actualizando ? "Descargando…" : "Actualizar ahora";
+                                text: root.actualizando ? @tr("Descargando…") : @tr("Actualizar ahora");
                                 primary: true;
                                 enabled: !root.actualizando;
                                 clicked => {
@@ -464,7 +466,7 @@ export component AppWindow inherits Window {
                                 }
                             }
                             Button {
-                                text: "Ver novedades";
+                                text: @tr("Ver novedades");
                                 clicked => {
                                     root.ver-novedades();
                                 }
@@ -478,20 +480,20 @@ export component AppWindow inherits Window {
                     }
                     if root.hay-pendiente: Aviso {
                         tipo: 2;
-                        titulo: "Este equipo ya tiene un borrado preparado";
+                        titulo: @tr("Este equipo ya tiene un borrado preparado");
                         texto: root.pendiente-texto;
                         HorizontalLayout {
                             spacing: 10px;
                             padding-top: 6px;
                             alignment: start;
                             Button {
-                                text: "Reiniciar ahora y borrar";
+                                text: @tr("Reiniciar ahora y borrar");
                                 clicked => {
                                     root.reiniciar-ahora();
                                 }
                             }
                             Button {
-                                text: "Deshacer la preparación";
+                                text: @tr("Deshacer la preparación");
                                 clicked => {
                                     root.deshacer();
                                 }
@@ -503,14 +505,14 @@ export component AppWindow inherits Window {
                             padding: 18px;
                             spacing: 10px;
                             Encabezado {
-                                text: "Cómo funciona";
+                                text: @tr("Cómo funciona");
                             }
                             for linea in [
-                                "1. Elija o cree la plantilla del cliente: datos del certificado, logo y método de borrado.",
-                                "2. Revise el equipo: Secure Boot, BitLocker, RAM, espacio en disco y serial.",
-                                "3. Registre la orden de trabajo y descargue la hoja de vida en PDF.",
-                                "4. Confirme escribiendo el serial. La aplicación crea una partición de 512 MB y programa un único arranque.",
-                                "5. Al reiniciar se borran todos los discos internos. Conecte una memoria USB para recibir los certificados.",
+                                @tr("1. Elija o cree la plantilla del cliente: datos del certificado, logo y método de borrado."),
+                                @tr("2. Revise el equipo: Secure Boot, BitLocker, RAM, espacio en disco y serial."),
+                                @tr("3. Registre la orden de trabajo y descargue la hoja de vida en PDF."),
+                                @tr("4. Confirme escribiendo el serial. La aplicación crea una partición de 512 MB y programa un único arranque."),
+                                @tr("5. Al reiniciar se borran todos los discos internos. Conecte una memoria USB para recibir los certificados."),
                             ]: Text {
                                 text: linea;
                                 wrap: word-wrap;
@@ -520,19 +522,19 @@ export component AppWindow inherits Window {
                     }
                     Aviso {
                         tipo: root.paquete-verificando ? 0 : root.paquete-ok ? 1 : 3;
-                        titulo: root.paquete-verificando ? "Verificando el sistema de borrado" : root.paquete-ok ? "Sistema de borrado listo" : "Falta el sistema de borrado";
+                        titulo: root.paquete-verificando ? @tr("Verificando el sistema de borrado") : root.paquete-ok ? @tr("Sistema de borrado listo") : @tr("Falta el sistema de borrado");
                         texto: root.paquete-estado;
                     }
                     Rectangle { }
                     Pie {
                         Button {
-                            text: "Abrir carpeta de informes";
+                            text: @tr("Abrir carpeta de informes");
                             clicked => {
                                 root.abrir-carpeta-informes();
                             }
                         }
                         Button {
-                            text: "Empezar";
+                            text: @tr("Empezar");
                             primary: true;
                             enabled: root.paquete-ok;
                             clicked => {
@@ -547,49 +549,49 @@ export component AppWindow inherits Window {
                     padding: 32px;
                     spacing: 14px;
                     Titulo {
-                        text: "Plantilla del cliente";
+                        text: @tr("Plantilla del cliente");
                     }
                     Subtitulo {
-                        text: "La plantilla define los datos del certificado y el método de borrado. Puede continuar con la configuración predeterminada, o crear o importar una plantilla por cliente (archivo .cdwipe) para que el certificado lleve sus datos y su logo.";
+                        text: @tr("La plantilla define los datos del certificado y el método de borrado. Puede continuar con la configuración predeterminada, o crear o importar una plantilla por cliente (archivo .cdwipe) para que el certificado lleve sus datos y su logo.");
                     }
                     HorizontalLayout {
                         spacing: 8px;
                         alignment: start;
                         Button {
-                            text: "Nueva";
+                            text: @tr("Nueva");
                             clicked => {
                                 root.nueva-plantilla();
                             }
                         }
                         Button {
-                            text: root.plantilla-sel == 0 ? "Crear a partir de esta" : "Editar";
+                            text: root.plantilla-sel == 0 ? @tr("Crear a partir de esta") : @tr("Editar");
                             enabled: root.plantilla-sel >= 0;
                             clicked => {
                                 root.editar-plantilla();
                             }
                         }
                         Button {
-                            text: "Duplicar";
+                            text: @tr("Duplicar");
                             enabled: root.plantilla-sel >= 0;
                             clicked => {
                                 root.duplicar-plantilla();
                             }
                         }
                         Button {
-                            text: "Importar…";
+                            text: @tr("Importar…");
                             clicked => {
                                 root.importar-plantilla();
                             }
                         }
                         Button {
-                            text: "Exportar…";
+                            text: @tr("Exportar…");
                             enabled: root.plantilla-sel >= 0;
                             clicked => {
                                 root.exportar-plantilla();
                             }
                         }
                         Button {
-                            text: "Eliminar";
+                            text: @tr("Eliminar");
                             enabled: root.plantilla-sel > 0;
                             clicked => {
                                 root.eliminar-plantilla();
@@ -639,13 +641,13 @@ export component AppWindow inherits Window {
                     }
                     Pie {
                         Button {
-                            text: "Atrás";
+                            text: @tr("Atrás");
                             clicked => {
                                 root.ir(0);
                             }
                         }
                         Button {
-                            text: "Usar esta plantilla";
+                            text: @tr("Usar esta plantilla");
                             primary: true;
                             enabled: root.plantilla-sel >= 0;
                             clicked => {
@@ -661,7 +663,7 @@ export component AppWindow inherits Window {
                     padding-bottom: 20px;
                     spacing: 14px;
                     Titulo {
-                        text: root.editando-nueva ? "Nueva plantilla" : "Editar plantilla";
+                        text: root.editando-nueva ? @tr("Nueva plantilla") : @tr("Editar plantilla");
                     }
                     ScrollView {
                         vertical-stretch: 1;
@@ -673,13 +675,13 @@ export component AppWindow inherits Window {
                                     padding: 16px;
                                     spacing: 10px;
                                     Encabezado {
-                                        text: "Plantilla";
+                                        text: @tr("Plantilla");
                                     }
                                     Campo {
-                                        etiqueta: "Nombre de la plantilla";
+                                        etiqueta: @tr("Nombre de la plantilla");
                                         LineEdit {
                                             text <=> root.f-nombre;
-                                            placeholder-text: "Ejemplo: Alquileres ACME - estándar";
+                                            placeholder-text: @tr("Ejemplo: Alquileres ACME - estándar");
                                         }
                                     }
                                 }
@@ -692,28 +694,28 @@ export component AppWindow inherits Window {
                                         padding: 16px;
                                         spacing: 10px;
                                         Encabezado {
-                                            text: "Prestador del servicio";
+                                            text: @tr("Prestador del servicio");
                                         }
                                         Campo {
-                                            etiqueta: "Empresa";
+                                            etiqueta: @tr("Empresa");
                                             LineEdit {
                                                 text <=> root.f-org-nombre;
                                             }
                                         }
                                         Campo {
-                                            etiqueta: "Dirección o sitio web";
+                                            etiqueta: @tr("Dirección o sitio web");
                                             LineEdit {
                                                 text <=> root.f-org-direccion;
                                             }
                                         }
                                         Campo {
-                                            etiqueta: "Persona de contacto";
+                                            etiqueta: @tr("Persona de contacto");
                                             LineEdit {
                                                 text <=> root.f-org-contacto;
                                             }
                                         }
                                         Campo {
-                                            etiqueta: "Teléfono o correo";
+                                            etiqueta: @tr("Teléfono o correo");
                                             LineEdit {
                                                 text <=> root.f-org-telefono;
                                             }
@@ -726,28 +728,28 @@ export component AppWindow inherits Window {
                                         padding: 16px;
                                         spacing: 10px;
                                         Encabezado {
-                                            text: "Cliente";
+                                            text: @tr("Cliente");
                                         }
                                         Campo {
-                                            etiqueta: "Empresa cliente";
+                                            etiqueta: @tr("Empresa cliente");
                                             LineEdit {
                                                 text <=> root.f-cli-nombre;
                                             }
                                         }
                                         Campo {
-                                            etiqueta: "Dirección";
+                                            etiqueta: @tr("Dirección");
                                             LineEdit {
                                                 text <=> root.f-cli-direccion;
                                             }
                                         }
                                         Campo {
-                                            etiqueta: "Persona de contacto";
+                                            etiqueta: @tr("Persona de contacto");
                                             LineEdit {
                                                 text <=> root.f-cli-contacto;
                                             }
                                         }
                                         Campo {
-                                            etiqueta: "Teléfono o correo";
+                                            etiqueta: @tr("Teléfono o correo");
                                             LineEdit {
                                                 text <=> root.f-cli-telefono;
                                             }
@@ -763,10 +765,10 @@ export component AppWindow inherits Window {
                                         padding: 16px;
                                         spacing: 10px;
                                         Encabezado {
-                                            text: "Borrado";
+                                            text: @tr("Borrado");
                                         }
                                         Campo {
-                                            etiqueta: "Método";
+                                            etiqueta: @tr("Método");
                                             ComboBox {
                                                 model: root.metodos;
                                                 current-index <=> root.f-metodo;
@@ -775,7 +777,7 @@ export component AppWindow inherits Window {
                                         HorizontalLayout {
                                             spacing: 10px;
                                             Campo {
-                                                etiqueta: "Rondas";
+                                                etiqueta: @tr("Rondas");
                                                 SpinBox {
                                                     minimum: 1;
                                                     maximum: 35;
@@ -783,7 +785,7 @@ export component AppWindow inherits Window {
                                                 }
                                             }
                                             Campo {
-                                                etiqueta: "Verificación";
+                                                etiqueta: @tr("Verificación");
                                                 horizontal-stretch: 2;
                                                 ComboBox {
                                                     model: root.verificaciones;
@@ -792,11 +794,11 @@ export component AppWindow inherits Window {
                                             }
                                         }
                                         CheckBox {
-                                            text: "Pasada final en ceros";
+                                            text: @tr("Pasada final en ceros");
                                             checked <=> root.f-blanqueo;
                                         }
                                         Campo {
-                                            etiqueta: "Técnico u operador (aparece en el certificado)";
+                                            etiqueta: @tr("Técnico u operador (aparece en el certificado)");
                                             LineEdit {
                                                 text <=> root.f-tecnico;
                                             }
@@ -809,14 +811,14 @@ export component AppWindow inherits Window {
                                         padding: 16px;
                                         spacing: 10px;
                                         Encabezado {
-                                            text: "Certificado";
+                                            text: @tr("Certificado");
                                         }
                                         CheckBox {
-                                            text: "Mostrar el serial del equipo";
+                                            text: @tr("Mostrar el serial del equipo");
                                             checked <=> root.f-mostrar-serial;
                                         }
                                         Text {
-                                            text: "Logo (aparece en el certificado y en la hoja de vida)";
+                                            text: @tr("Logo (aparece en el certificado y en la hoja de vida)");
                                             font-size: 12px;
                                             font-weight: 600;
                                             color: Tema.gris;
@@ -838,7 +840,7 @@ export component AppWindow inherits Window {
                                                     image-fit: contain;
                                                 }
                                                 if !root.f-tiene-logo: Text {
-                                                    text: "Sin logo";
+                                                    text: @tr("Sin logo");
                                                     color: Tema.gris;
                                                     font-size: 11px;
                                                 }
@@ -847,13 +849,13 @@ export component AppWindow inherits Window {
                                                 spacing: 8px;
                                                 alignment: start;
                                                 Button {
-                                                    text: "Cargar logo…";
+                                                    text: @tr("Cargar logo…");
                                                     clicked => {
                                                         root.cargar-logo();
                                                     }
                                                 }
                                                 Button {
-                                                    text: "Quitar";
+                                                    text: @tr("Quitar");
                                                     enabled: root.f-tiene-logo;
                                                     clicked => {
                                                         root.quitar-logo();
@@ -862,7 +864,7 @@ export component AppWindow inherits Window {
                                             }
                                         }
                                         Text {
-                                            text: "PNG o JPEG. Se ajusta a un cuadrado de 512 px.";
+                                            text: @tr("PNG o JPEG. Se ajusta a un cuadrado de 512 px.");
                                             font-size: 11px;
                                             color: Tema.gris;
                                             wrap: word-wrap;
@@ -874,13 +876,13 @@ export component AppWindow inherits Window {
                     }
                     Pie {
                         Button {
-                            text: "Cancelar";
+                            text: @tr("Cancelar");
                             clicked => {
                                 root.cancelar-edicion();
                             }
                         }
                         Button {
-                            text: "Guardar plantilla";
+                            text: @tr("Guardar plantilla");
                             primary: true;
                             clicked => {
                                 root.guardar-plantilla();
@@ -896,18 +898,18 @@ export component AppWindow inherits Window {
                     HorizontalLayout {
                         vertical-stretch: 0;
                         Titulo {
-                            text: "Revisión del equipo";
+                            text: @tr("Revisión del equipo");
                             horizontal-stretch: 1;
                             vertical-alignment: center;
                         }
                         if !root.diagnosticando: Button {
-                            text: "Volver a revisar";
+                            text: @tr("Volver a revisar");
                             clicked => {
                                 root.diagnosticar();
                             }
                         }
                         if root.diagnosticando: Button {
-                            text: "Cancelar revisión";
+                            text: @tr("Cancelar revisión");
                             clicked => {
                                 root.cancelar-revision();
                             }
@@ -926,7 +928,7 @@ export component AppWindow inherits Window {
                                     height: 20px;
                                 }
                                 Text {
-                                    text: "Revisando el equipo · " + root.revision-transcurrido;
+                                    text: @tr("Revisando el equipo · {}", root.revision-transcurrido);
                                     font-weight: 600;
                                     color: Tema.texto;
                                     vertical-alignment: center;
@@ -969,12 +971,12 @@ export component AppWindow inherits Window {
                             spacing: 12px;
                             Aviso {
                                 tipo: root.apto ? 1 : 3;
-                                titulo: root.apto ? "Apto para el borrado" : "No apto: corrija los bloqueos";
+                                titulo: root.apto ? @tr("Apto para el borrado") : @tr("No apto: corrija los bloqueos");
                                 texto: root.veredicto;
                             }
                             for pr in root.problemas: Aviso {
                                 tipo: pr.bloqueo ? 3 : 2;
-                                titulo: pr.bloqueo ? "Bloqueo" : "Aviso";
+                                titulo: pr.bloqueo ? @tr("Bloqueo") : @tr("Aviso");
                                 texto: pr.mensaje;
                             }
                             HorizontalLayout {
@@ -986,7 +988,7 @@ export component AppWindow inherits Window {
                                         spacing: 6px;
                                         alignment: start;
                                         Encabezado {
-                                            text: "Equipo";
+                                            text: @tr("Equipo");
                                         }
                                         for d in root.datos-equipo: FilaDato {
                                             etiqueta: d.etiqueta;
@@ -1001,7 +1003,7 @@ export component AppWindow inherits Window {
                                         spacing: 6px;
                                         alignment: start;
                                         Encabezado {
-                                            text: "Arranque y cifrado";
+                                            text: @tr("Arranque y cifrado");
                                         }
                                         for d in root.datos-seguridad: FilaDato {
                                             etiqueta: d.etiqueta;
@@ -1015,7 +1017,7 @@ export component AppWindow inherits Window {
                                     padding: 16px;
                                     spacing: 6px;
                                     Encabezado {
-                                        text: "Discos que se borrarán";
+                                        text: @tr("Discos que se borrarán");
                                     }
                                     for d in root.discos: FilaDato {
                                         etiqueta: d.etiqueta;
@@ -1035,7 +1037,7 @@ export component AppWindow inherits Window {
                             padding: 12px;
                             spacing: 4px;
                             CheckBox {
-                                text: "Continuar de todas formas, bajo mi responsabilidad";
+                                text: @tr("Continuar de todas formas, bajo mi responsabilidad");
                                 checked <=> root.omitir-bloqueos;
                                 toggled => {
                                     root.omitir-cambiado(self.checked);
@@ -1051,13 +1053,13 @@ export component AppWindow inherits Window {
                     }
                     Pie {
                         Button {
-                            text: "Atrás";
+                            text: @tr("Atrás");
                             clicked => {
                                 root.ir(1);
                             }
                         }
                         Button {
-                            text: "Continuar";
+                            text: @tr("Continuar");
                             primary: true;
                             enabled: root.diagnostico-listo && root.apto && !root.diagnosticando;
                             clicked => {
@@ -1072,10 +1074,10 @@ export component AppWindow inherits Window {
                     padding: 32px;
                     spacing: 14px;
                     Titulo {
-                        text: "Orden de trabajo";
+                        text: @tr("Orden de trabajo");
                     }
                     Subtitulo {
-                        text: "La orden de trabajo y el activo aparecen en la hoja de vida y en cada certificado de borrado.";
+                        text: @tr("La orden de trabajo y el activo aparecen en la hoja de vida y en cada certificado de borrado.");
                     }
                     Tarjeta {
                         VerticalLayout {
@@ -1084,47 +1086,47 @@ export component AppWindow inherits Window {
                             HorizontalLayout {
                                 spacing: 14px;
                                 Campo {
-                                    etiqueta: "Orden de trabajo *";
+                                    etiqueta: @tr("Orden de trabajo *");
                                     LineEdit {
                                         text <=> root.t-orden;
-                                        placeholder-text: "OT-2026-0001";
+                                        placeholder-text: @tr("OT-2026-0001");
                                     }
                                 }
                                 Campo {
-                                    etiqueta: "Etiqueta de activo";
+                                    etiqueta: @tr("Etiqueta de activo");
                                     LineEdit {
                                         text <=> root.t-etiqueta;
-                                        placeholder-text: "Opcional";
+                                        placeholder-text: @tr("Opcional");
                                     }
                                 }
                             }
                             HorizontalLayout {
                                 spacing: 14px;
                                 Campo {
-                                    etiqueta: root.serial-obligatorio ? "Serial del equipo *" : "Serial del equipo (opcional)";
+                                    etiqueta: root.serial-obligatorio ? @tr("Serial del equipo *") : @tr("Serial del equipo (opcional)");
                                     LineEdit {
                                         text <=> root.t-serial;
-                                        placeholder-text: root.serial-obligatorio ? "" : "Escríbalo desde la etiqueta del equipo";
+                                        placeholder-text: root.serial-obligatorio ? "" : @tr("Escríbalo desde la etiqueta del equipo");
                                     }
                                 }
                                 Campo {
-                                    etiqueta: "Destino del equipo";
+                                    etiqueta: @tr("Destino del equipo");
                                     LineEdit {
                                         text <=> root.t-destino;
-                                        placeholder-text: "Devolución, reventa, donación…";
+                                        placeholder-text: @tr("Devolución, reventa, donación…");
                                     }
                                 }
                             }
                             Text {
                                 text: root.serial-obligatorio
-                                    ? "Serial detectado: " + root.serial-detectado + ". El sistema de borrado lo vuelve a comprobar antes de empezar y apaga el equipo sin borrar si no coincide."
-                                    : "El firmware no reporta un serial útil. Si lo escribe, aparece en la hoja de vida y en el certificado. Verificación antes de borrar: " + root.identidad-texto + ".";
+                                    ? @tr("Serial detectado: {}. El sistema de borrado lo vuelve a comprobar antes de empezar y apaga el equipo sin borrar si no coincide.", root.serial-detectado)
+                                    : @tr("El firmware no reporta un serial útil. Si lo escribe, aparece en la hoja de vida y en el certificado. Verificación antes de borrar: {}.", root.identidad-texto);
                                 font-size: 11px;
                                 color: Tema.gris;
                                 wrap: word-wrap;
                             }
                             Campo {
-                                etiqueta: "Observaciones";
+                                etiqueta: @tr("Observaciones");
                                 TextEdit {
                                     text <=> root.t-observaciones;
                                     height: 80px;
@@ -1141,10 +1143,10 @@ export component AppWindow inherits Window {
                                 horizontal-stretch: 1;
                                 spacing: 4px;
                                 Encabezado {
-                                    text: "Hoja de vida del equipo (PDF)";
+                                    text: @tr("Hoja de vida del equipo (PDF)");
                                 }
                                 Text {
-                                    text: root.informe-ruta == "" ? "Inventario, discos, batería, estado de Secure Boot y BitLocker y el borrado programado. Se guarda en este equipo y también sale en la memoria USB al terminar." : "Guardada en " + root.informe-ruta;
+                                    text: root.informe-ruta == "" ? @tr("Inventario, discos, batería, estado de Secure Boot y BitLocker y el borrado programado. Se guarda en este equipo y también sale en la memoria USB al terminar.") : @tr("Guardada en {}", root.informe-ruta);
                                     wrap: word-wrap;
                                     font-size: 12px;
                                     color: Tema.gris;
@@ -1154,13 +1156,13 @@ export component AppWindow inherits Window {
                                 alignment: center;
                                 spacing: 6px;
                                 Button {
-                                    text: "Generar PDF";
+                                    text: @tr("Generar PDF");
                                     clicked => {
                                         root.generar-informe();
                                     }
                                 }
                                 if root.informe-ruta != "": Button {
-                                    text: "Abrir";
+                                    text: @tr("Abrir");
                                     clicked => {
                                         root.abrir-informe();
                                     }
@@ -1171,13 +1173,13 @@ export component AppWindow inherits Window {
                     Rectangle { }
                     Pie {
                         Button {
-                            text: "Atrás";
+                            text: @tr("Atrás");
                             clicked => {
                                 root.ir(2);
                             }
                         }
                         Button {
-                            text: "Continuar";
+                            text: @tr("Continuar");
                             primary: true;
                             enabled: root.t-orden != "" && (root.t-serial != "" || !root.serial-obligatorio);
                             clicked => {
@@ -1192,7 +1194,7 @@ export component AppWindow inherits Window {
                     padding: 32px;
                     spacing: 14px;
                     Titulo {
-                        text: "Confirmar el borrado";
+                        text: @tr("Confirmar el borrado");
                     }
                     Tarjeta {
                         VerticalLayout {
@@ -1206,15 +1208,15 @@ export component AppWindow inherits Window {
                     }
                     Aviso {
                         tipo: 3;
-                        titulo: "El borrado es irreversible";
-                        texto: "Al reiniciar se borrarán TODOS los discos internos de este equipo, incluido Windows. Las memorias USB no se tocan. Conecte ahora la memoria USB donde quedarán los certificados (FAT32 o exFAT).";
+                        titulo: @tr("El borrado es irreversible");
+                        texto: @tr("Al reiniciar se borrarán TODOS los discos internos de este equipo, incluido Windows. Las memorias USB no se tocan. Conecte ahora la memoria USB donde quedarán los certificados (FAT32 o exFAT).");
                     }
                     Tarjeta {
                         VerticalLayout {
                             padding: 16px;
                             spacing: 10px;
                             Campo {
-                                etiqueta: "Escriba el " + root.confirmacion-etiqueta + " (" + root.confirmacion-valor + ") para confirmar";
+                                etiqueta: @tr("Escriba el {} ({}) para confirmar", root.confirmacion-etiqueta, root.confirmacion-valor);
                                 LineEdit {
                                     text <=> root.c-serial;
                                     edited(t) => {
@@ -1223,18 +1225,18 @@ export component AppWindow inherits Window {
                                 }
                             }
                             if root.c-serial != "" && !root.c-serial-coincide: Text {
-                                text: "No coincide con el " + root.confirmacion-etiqueta + ".";
+                                text: @tr("No coincide con el {}.", root.confirmacion-etiqueta);
                                 color: Tema.rojo;
                                 font-size: 12px;
                             }
                             CheckBox {
-                                text: "Entiendo que se borrarán de forma irreversible todos los discos internos";
+                                text: @tr("Entiendo que se borrarán de forma irreversible todos los discos internos");
                                 checked <=> root.c-acepto;
                             }
                             Campo {
-                                etiqueta: "Reinicio";
+                                etiqueta: @tr("Reinicio");
                                 ComboBox {
-                                    model: ["Reiniciar en 1 minuto", "Reiniciar en 5 minutos", "No reiniciar; lo haré después"];
+                                    model: [@tr("Reiniciar en 1 minuto"), @tr("Reiniciar en 5 minutos"), @tr("No reiniciar; lo haré después")];
                                     current-index <=> root.c-reinicio;
                                 }
                             }
@@ -1243,13 +1245,13 @@ export component AppWindow inherits Window {
                     Rectangle { }
                     Pie {
                         Button {
-                            text: "Atrás";
+                            text: @tr("Atrás");
                             clicked => {
                                 root.ir(3);
                             }
                         }
                         BotonPeligro {
-                            texto: "Preparar el borrado";
+                            texto: @tr("Preparar el borrado");
                             habilitado: root.c-serial-coincide && root.c-acepto;
                             pulsado => {
                                 root.preparar();
@@ -1263,7 +1265,7 @@ export component AppWindow inherits Window {
                     padding: 32px;
                     spacing: 14px;
                     Titulo {
-                        text: "Preparación";
+                        text: @tr("Preparación");
                     }
                     if root.ejecucion-estado == 0: HorizontalLayout {
                         spacing: 12px;
@@ -1274,7 +1276,7 @@ export component AppWindow inherits Window {
                             height: 24px;
                         }
                         Text {
-                            text: "Preparando el equipo. No lo apague ni cierre la aplicación.";
+                            text: @tr("Preparando el equipo. No lo apague ni cierre la aplicación.");
                             vertical-alignment: center;
                             color: Tema.gris;
                         }
@@ -1311,25 +1313,25 @@ export component AppWindow inherits Window {
                     }
                     if root.ejecucion-estado == 1: Pie {
                         Button {
-                            text: "Abrir hoja de vida";
+                            text: @tr("Abrir hoja de vida");
                             clicked => {
                                 root.abrir-informe();
                             }
                         }
                         Button {
-                            text: "Deshacer la preparación";
+                            text: @tr("Deshacer la preparación");
                             clicked => {
                                 root.deshacer();
                             }
                         }
                         if root.reinicio-pendiente: Button {
-                            text: "Cancelar el reinicio";
+                            text: @tr("Cancelar el reinicio");
                             clicked => {
                                 root.cancelar-reinicio();
                             }
                         }
                         Button {
-                            text: "Reiniciar ahora";
+                            text: @tr("Reiniciar ahora");
                             primary: true;
                             clicked => {
                                 root.reiniciar-ahora();
@@ -1338,13 +1340,13 @@ export component AppWindow inherits Window {
                     }
                     if root.ejecucion-estado == 2: Pie {
                         Button {
-                            text: "Deshacer lo que se alcanzó a hacer";
+                            text: @tr("Deshacer lo que se alcanzó a hacer");
                             clicked => {
                                 root.deshacer();
                             }
                         }
                         Button {
-                            text: "Volver";
+                            text: @tr("Volver");
                             primary: true;
                             clicked => {
                                 root.ir(4);
@@ -1353,7 +1355,7 @@ export component AppWindow inherits Window {
                     }
                     if root.ejecucion-estado == 3: Pie {
                         Button {
-                            text: "Ir al inicio";
+                            text: @tr("Ir al inicio");
                             primary: true;
                             clicked => {
                                 root.ir(0);
@@ -1384,27 +1386,56 @@ export component AppWindow inherits Window {
         TouchArea { }
         Rectangle {
             width: 560px;
-            height: 470px;
+            height: 550px;
             background: white;
             border-radius: 10px;
             VerticalLayout {
                 padding: 24px;
                 spacing: 10px;
-                Titulo {
-                    text: "CoreData Wipe " + root.version;
+                HorizontalLayout {
+                    spacing: 14px;
+                    alignment: start;
+                    Image {
+                        source: @image-url("icono.png");
+                        width: 56px;
+                        height: 56px;
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        Titulo {
+                            text: @tr("CoreData Wipe {}", root.version);
+                        }
+                    }
                 }
                 Text {
                     wrap: word-wrap;
                     color: Tema.texto;
-                    text: "© 2026 CoreData LLC · coredata.pro · c@coredata.pro\n\nSoftware libre bajo la licencia GNU GPL v3 o posterior, sin garantía de ningún tipo. El borrado lo realiza nwipe dentro de ShredOS (GPL v2), que arranca con el cargador shim firmado por Microsoft y GRUB y Linux firmados por Debian. Las licencias, los avisos de terceros y cómo obtener el código fuente están en la carpeta «Licencias» de la instalación.";
+                    text: @tr("© 2026 CoreData LLC · coredata.pro · c@coredata.pro\n\nSoftware libre bajo la licencia GNU GPL v3 o posterior, sin garantía de ningún tipo. El borrado lo realiza nwipe dentro de ShredOS (GPL v2), que arranca con el cargador shim firmado por Microsoft y GRUB y Linux firmados por Debian. Las licencias, los avisos de terceros y cómo obtener el código fuente están en la carpeta «Licencias» de la instalación.");
                 }
                 AboutSlint {
                     height: 160px;
                 }
+                HorizontalLayout {
+                    spacing: 10px;
+                    Text {
+                        vertical-alignment: center;
+                        color: Tema.texto;
+                        text: "Idioma / Language";
+                    }
+                    ComboBox {
+                        width: 160px;
+                        model: ["Español", "English"];
+                        current-index <=> root.idioma;
+                        selected => {
+                            root.idioma-cambiado(self.current-index);
+                        }
+                    }
+                    Rectangle { }
+                }
                 Rectangle { }
                 Pie {
                     Button {
-                        text: "Cerrar";
+                        text: @tr("Cerrar");
                         primary: true;
                         clicked => {
                             root.mostrar-acerca = false;

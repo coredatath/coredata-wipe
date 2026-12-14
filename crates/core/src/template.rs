@@ -44,6 +44,19 @@ pub struct Contacto {
     pub telefono: String,
 }
 
+impl Contacto {
+    /// Prestador ficticio de la configuración predeterminada y de las plantillas
+    /// nuevas. Usa el dominio reservado example.com (RFC 2606) y un número 555-01xx.
+    pub fn prestador_ejemplo() -> Self {
+        Contacto {
+            nombre: crate::tr!("Servicios TI Ejemplo S.A.S.").into(),
+            direccion: "www.example.com".into(),
+            contacto: crate::tr!("Mesa de servicio").into(),
+            telefono: crate::tr!("soporte@example.com · +1 555 0100").into(),
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
 pub enum Metodo {
@@ -102,15 +115,15 @@ impl Metodo {
 
     pub fn descripcion(self) -> &'static str {
         match self {
-            Metodo::Zero => "Una pasada de ceros",
-            Metodo::One => "Una pasada de unos",
-            Metodo::Random => "Datos aleatorios (PRNG)",
-            Metodo::DodShort => "DoD 5220.22-M, 3 pasadas",
-            Metodo::Dod => "DoD 5220.22-M, 7 pasadas",
-            Metodo::Gutmann => "Gutmann, 35 pasadas",
+            Metodo::Zero => crate::tr!("Una pasada de ceros"),
+            Metodo::One => crate::tr!("Una pasada de unos"),
+            Metodo::Random => crate::tr!("Datos aleatorios (PRNG)"),
+            Metodo::DodShort => crate::tr!("DoD 5220.22-M, 3 pasadas"),
+            Metodo::Dod => crate::tr!("DoD 5220.22-M, 7 pasadas"),
+            Metodo::Gutmann => crate::tr!("Gutmann, 35 pasadas"),
             Metodo::Ops2 => "RCMP TSSIT OPS-II",
-            Metodo::Is5Enh => "HMG IS5 mejorado",
-            Metodo::Bruce7 => "Schneier, 7 pasadas",
+            Metodo::Is5Enh => crate::tr!("HMG IS5 mejorado"),
+            Metodo::Bruce7 => crate::tr!("Schneier, 7 pasadas"),
             Metodo::Bmb => "BMB21-2019",
         }
     }
@@ -132,9 +145,9 @@ impl Verificacion {
 
     pub fn descripcion(self) -> &'static str {
         match self {
-            Verificacion::Off => "Sin verificación",
-            Verificacion::Last => "Verificar la última pasada",
-            Verificacion::All => "Verificar todas las pasadas",
+            Verificacion::Off => crate::tr!("Sin verificación"),
+            Verificacion::Last => crate::tr!("Verificar la última pasada"),
+            Verificacion::All => crate::tr!("Verificar todas las pasadas"),
         }
     }
 
@@ -219,7 +232,10 @@ impl Plantilla {
         ];
         for (campo, valor) in obligatorios {
             if valor.trim().is_empty() {
-                return Err(Error::Plantilla(format!("el campo {campo} está vacío")));
+                return Err(Error::Plantilla(crate::tr!(
+                    "el campo {} está vacío",
+                    campo
+                )));
             }
         }
         for (campo, valor) in self.campos_texto() {
@@ -296,13 +312,12 @@ impl Plantilla {
         mac.verify_slice(&firma).map_err(|_| Error::FirmaPlantilla)
     }
 
-    /// Plantilla de ejemplo para empezar.
-    /// Configuración con la que se puede borrar sin crear una plantilla: datos de
-    /// CoreData como prestador, cliente sin especificar y el borrado más rápido que
+    /// Configuración con la que se puede borrar sin crear una plantilla: un
+    /// prestador ficticio (para cambiarlo, cree una plantilla), cliente sin especificar y el borrado más rápido que
     /// cumple NIST SP 800-88 «Clear»: una pasada de ceros y una lectura de verificación.
     pub fn predeterminada() -> Self {
         Plantilla {
-            nombre: "Configuración predeterminada".into(),
+            nombre: crate::tr!("Configuración predeterminada").into(),
             borrado: PerfilBorrado {
                 metodo: Metodo::Zero,
                 rondas: 1,
@@ -310,11 +325,12 @@ impl Plantilla {
                 blanqueo_final: false,
             },
             cliente: Contacto {
-                nombre: "Sin especificar".into(),
+                nombre: crate::tr!("Sin especificar").into(),
                 direccion: String::new(),
                 contacto: String::new(),
                 telefono: String::new(),
             },
+            tecnico: crate::tr!("Técnico remoto").into(),
             ..Plantilla::ejemplo()
         }
     }
@@ -323,12 +339,7 @@ impl Plantilla {
         Plantilla {
             version: VERSION_PLANTILLA,
             nombre: "Ejemplo - borrado estándar".into(),
-            organizacion: Contacto {
-                nombre: "CoreData LLC".into(),
-                direccion: "coredata.pro".into(),
-                contacto: "Soporte CoreData".into(),
-                telefono: "c@coredata.pro".into(),
-            },
+            organizacion: Contacto::prestador_ejemplo(),
             cliente: Contacto {
                 nombre: "Cliente de ejemplo SAS".into(),
                 direccion: "Calle 100 # 15-20, Bogotá".into(),

@@ -34,10 +34,10 @@ impl TipoIdentidad {
 
     pub fn nombre(self) -> &'static str {
         match self {
-            TipoIdentidad::Serial => "serial del equipo",
-            TipoIdentidad::Uuid => "UUID del equipo",
-            TipoIdentidad::PlacaBase => "serial de la placa base",
-            TipoIdentidad::Ninguna => "sin verificación de identidad",
+            TipoIdentidad::Serial => crate::tr!("serial del equipo"),
+            TipoIdentidad::Uuid => crate::tr!("UUID del equipo"),
+            TipoIdentidad::PlacaBase => crate::tr!("serial de la placa base"),
+            TipoIdentidad::Ninguna => crate::tr!("sin verificación de identidad"),
         }
     }
 }
@@ -104,8 +104,11 @@ impl Identidad {
     /// impráctico de teclear).
     pub fn confirmacion(&self, inv: &Inventario) -> (&'static str, String) {
         match self.tipo {
-            TipoIdentidad::Serial => ("serial del equipo", self.valor.clone()),
-            _ => ("nombre del equipo", inv.nombre_equipo.trim().to_string()),
+            TipoIdentidad::Serial => (crate::tr!("serial del equipo"), self.valor.clone()),
+            _ => (
+                crate::tr!("nombre del equipo"),
+                inv.nombre_equipo.trim().to_string(),
+            ),
         }
     }
 

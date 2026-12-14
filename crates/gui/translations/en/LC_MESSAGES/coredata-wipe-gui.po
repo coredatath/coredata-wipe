@@ -1,0 +1,373 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: en\n"
+
+msgid "CoreData Wipe"
+msgstr "CoreData Wipe"
+
+msgid "serial del equipo"
+msgstr "computer serial number"
+
+msgid "Borrado seguro remoto"
+msgstr "Remote secure erasure"
+
+msgid "Inicio"
+msgstr "Start"
+
+msgid "Plantilla"
+msgstr "Template"
+
+msgid "Equipo"
+msgstr "Computer"
+
+msgid "Trabajo"
+msgstr "Work order"
+
+msgid "Confirmar"
+msgstr "Confirm"
+
+msgid "Preparación"
+msgstr "Preparation"
+
+msgid "Modo demostración:\nno se modifica el equipo"
+msgstr "Demo mode:\nthe computer is not changed"
+
+msgid "● Actualización disponible"
+msgstr "● Update available"
+
+msgid "Versión {} · CoreData LLC"
+msgstr "Version {} · CoreData LLC"
+
+msgid "Acerca de y licencias"
+msgstr "About and licenses"
+
+msgid "Borrado seguro de equipos"
+msgstr "Secure computer erasure"
+
+msgid "Prepara este equipo para borrar todos sus discos internos con nwipe sin memoria USB de arranque. Al reiniciar se inicia el sistema de borrado con Secure Boot activo, se verifica la identidad del equipo y, al terminar, los certificados quedan en la memoria USB conectada."
+msgstr "Prepares this computer to erase all its internal disks with nwipe, without a USB boot drive. On restart the erasure environment starts with Secure Boot on, checks the identity of the computer and, when it finishes, writes the certificates to the connected USB drive."
+
+msgid "Hay una versión nueva de CoreData Wipe"
+msgstr "A new version of CoreData Wipe is available"
+
+msgid "Descargando…"
+msgstr "Downloading…"
+
+msgid "Actualizar ahora"
+msgstr "Update now"
+
+msgid "Ver novedades"
+msgstr "See what's new"
+
+msgid "Este equipo ya tiene un borrado preparado"
+msgstr "An erasure is already prepared on this computer"
+
+msgid "Reiniciar ahora y borrar"
+msgstr "Restart now and erase"
+
+msgid "Deshacer la preparación"
+msgstr "Undo the preparation"
+
+msgid "Cómo funciona"
+msgstr "How it works"
+
+msgid "1. Elija o cree la plantilla del cliente: datos del certificado, logo y método de borrado."
+msgstr "1. Choose or create the customer's template: certificate details, logo and erasure method."
+
+msgid "2. Revise el equipo: Secure Boot, BitLocker, RAM, espacio en disco y serial."
+msgstr "2. Check the computer: Secure Boot, BitLocker, RAM, disk space and serial number."
+
+msgid "3. Registre la orden de trabajo y descargue la hoja de vida en PDF."
+msgstr "3. Enter the work order and download the pre-erasure report as a PDF."
+
+msgid "4. Confirme escribiendo el serial. La aplicación crea una partición de 512 MB y programa un único arranque."
+msgstr "4. Confirm by typing the serial number. The app creates a 512 MB partition and schedules a one-time boot."
+
+msgid "5. Al reiniciar se borran todos los discos internos. Conecte una memoria USB para recibir los certificados."
+msgstr "5. On restart all internal disks are erased. Connect a USB drive to receive the certificates."
+
+msgid "Verificando el sistema de borrado"
+msgstr "Verifying the erasure environment"
+
+msgid "Sistema de borrado listo"
+msgstr "Erasure environment ready"
+
+msgid "Falta el sistema de borrado"
+msgstr "Erasure environment missing"
+
+msgid "Abrir carpeta de informes"
+msgstr "Open reports folder"
+
+msgid "Empezar"
+msgstr "Start"
+
+msgid "Plantilla del cliente"
+msgstr "Customer template"
+
+msgid "La plantilla define los datos del certificado y el método de borrado. Puede continuar con la configuración predeterminada, o crear o importar una plantilla por cliente (archivo .cdwipe) para que el certificado lleve sus datos y su logo."
+msgstr "The template defines the certificate details and the erasure method. You can continue with the default configuration, or create or import a template per customer (.cdwipe file) so the certificate carries their details and logo."
+
+msgid "Nueva"
+msgstr "New"
+
+msgid "Crear a partir de esta"
+msgstr "Create from this one"
+
+msgid "Editar"
+msgstr "Edit"
+
+msgid "Duplicar"
+msgstr "Duplicate"
+
+msgid "Importar…"
+msgstr "Import…"
+
+msgid "Exportar…"
+msgstr "Export…"
+
+msgid "Eliminar"
+msgstr "Delete"
+
+msgid "Atrás"
+msgstr "Back"
+
+msgid "Usar esta plantilla"
+msgstr "Use this template"
+
+msgid "Nueva plantilla"
+msgstr "New template"
+
+msgid "Editar plantilla"
+msgstr "Edit template"
+
+msgid "Nombre de la plantilla"
+msgstr "Template name"
+
+msgid "Ejemplo: Alquileres ACME - estándar"
+msgstr "Example: ACME Rentals - standard"
+
+msgid "Prestador del servicio"
+msgstr "Service provider"
+
+msgid "Empresa"
+msgstr "Company"
+
+msgid "Dirección o sitio web"
+msgstr "Address or website"
+
+msgid "Persona de contacto"
+msgstr "Contact person"
+
+msgid "Teléfono o correo"
+msgstr "Phone or email"
+
+msgid "Cliente"
+msgstr "Customer"
+
+msgid "Empresa cliente"
+msgstr "Customer company"
+
+msgid "Dirección"
+msgstr "Address"
+
+msgid "Borrado"
+msgstr "Erasure"
+
+msgid "Método"
+msgstr "Method"
+
+msgid "Rondas"
+msgstr "Rounds"
+
+msgid "Verificación"
+msgstr "Verification"
+
+msgid "Pasada final en ceros"
+msgstr "Final zero pass"
+
+msgid "Técnico u operador (aparece en el certificado)"
+msgstr "Technician or operator (shown on the certificate)"
+
+msgid "Certificado"
+msgstr "Certificate"
+
+msgid "Mostrar el serial del equipo"
+msgstr "Show the computer's serial number"
+
+msgid "Logo (aparece en el certificado y en la hoja de vida)"
+msgstr "Logo (shown on the certificate and the report)"
+
+msgid "Sin logo"
+msgstr "No logo"
+
+msgid "Cargar logo…"
+msgstr "Load logo…"
+
+msgid "Quitar"
+msgstr "Remove"
+
+msgid "PNG o JPEG. Se ajusta a un cuadrado de 512 px."
+msgstr "PNG or JPEG. It is fitted into a 512 px square."
+
+msgid "Cancelar"
+msgstr "Cancel"
+
+msgid "Guardar plantilla"
+msgstr "Save template"
+
+msgid "Revisión del equipo"
+msgstr "Computer check"
+
+msgid "Volver a revisar"
+msgstr "Check again"
+
+msgid "Cancelar revisión"
+msgstr "Cancel check"
+
+msgid "Revisando el equipo · {}"
+msgstr "Checking the computer · {}"
+
+msgid "Apto para el borrado"
+msgstr "Ready for erasure"
+
+msgid "No apto: corrija los bloqueos"
+msgstr "Not ready: fix the blocking issues"
+
+msgid "Bloqueo"
+msgstr "Blocking issue"
+
+msgid "Aviso"
+msgstr "Warning"
+
+msgid "Arranque y cifrado"
+msgstr "Boot and encryption"
+
+msgid "Discos que se borrarán"
+msgstr "Disks that will be erased"
+
+msgid "Continuar de todas formas, bajo mi responsabilidad"
+msgstr "Continue anyway, on my responsibility"
+
+msgid "Continuar"
+msgstr "Continue"
+
+msgid "Orden de trabajo"
+msgstr "Work order"
+
+msgid "La orden de trabajo y el activo aparecen en la hoja de vida y en cada certificado de borrado."
+msgstr "The work order and asset tag appear on the report and on every erasure certificate."
+
+msgid "Orden de trabajo *"
+msgstr "Work order *"
+
+msgid "OT-2026-0001"
+msgstr "WO-2026-0001"
+
+msgid "Etiqueta de activo"
+msgstr "Asset tag"
+
+msgid "Opcional"
+msgstr "Optional"
+
+msgid "Serial del equipo *"
+msgstr "Serial number *"
+
+msgid "Serial del equipo (opcional)"
+msgstr "Serial number (optional)"
+
+msgid "Escríbalo desde la etiqueta del equipo"
+msgstr "Type it from the computer's label"
+
+msgid "Destino del equipo"
+msgstr "Destination"
+
+msgid "Devolución, reventa, donación…"
+msgstr "Return, resale, donation…"
+
+msgid "Serial detectado: {}. El sistema de borrado lo vuelve a comprobar antes de empezar y apaga el equipo sin borrar si no coincide."
+msgstr "Detected serial number: {}. The erasure environment checks it again before starting and powers off without erasing if it does not match."
+
+msgid "El firmware no reporta un serial útil. Si lo escribe, aparece en la hoja de vida y en el certificado. Verificación antes de borrar: {}."
+msgstr "The firmware reports no usable serial number. If you type it, it appears on the report and the certificate. Check before erasing: {}."
+
+msgid "Observaciones"
+msgstr "Notes"
+
+msgid "Hoja de vida del equipo (PDF)"
+msgstr "Pre-erasure report (PDF)"
+
+msgid "Inventario, discos, batería, estado de Secure Boot y BitLocker y el borrado programado. Se guarda en este equipo y también sale en la memoria USB al terminar."
+msgstr "Inventory, disks, battery, Secure Boot and BitLocker state, and the planned erasure. It is saved on this computer and also written to the USB drive at the end."
+
+msgid "Guardada en {}"
+msgstr "Saved to {}"
+
+msgid "Generar PDF"
+msgstr "Generate PDF"
+
+msgid "Abrir"
+msgstr "Open"
+
+msgid "Confirmar el borrado"
+msgstr "Confirm the erasure"
+
+msgid "El borrado es irreversible"
+msgstr "Erasure cannot be undone"
+
+msgid "Al reiniciar se borrarán TODOS los discos internos de este equipo, incluido Windows. Las memorias USB no se tocan. Conecte ahora la memoria USB donde quedarán los certificados (FAT32 o exFAT)."
+msgstr "On restart ALL internal disks of this computer will be erased, including Windows. USB drives are not touched. Connect now the USB drive that will receive the certificates (FAT32 or exFAT)."
+
+msgid "Escriba el {} ({}) para confirmar"
+msgstr "Type the {} ({}) to confirm"
+
+msgid "No coincide con el {}."
+msgstr "It does not match the {}."
+
+msgid "Entiendo que se borrarán de forma irreversible todos los discos internos"
+msgstr "I understand that all internal disks will be erased permanently"
+
+msgid "Reinicio"
+msgstr "Restart"
+
+msgid "Reiniciar en 1 minuto"
+msgstr "Restart in 1 minute"
+
+msgid "Reiniciar en 5 minutos"
+msgstr "Restart in 5 minutes"
+
+msgid "No reiniciar; lo haré después"
+msgstr "Don't restart; I'll do it later"
+
+msgid "Preparar el borrado"
+msgstr "Prepare the erasure"
+
+msgid "Preparando el equipo. No lo apague ni cierre la aplicación."
+msgstr "Preparing the computer. Do not turn it off or close the app."
+
+msgid "Abrir hoja de vida"
+msgstr "Open report"
+
+msgid "Cancelar el reinicio"
+msgstr "Cancel the restart"
+
+msgid "Reiniciar ahora"
+msgstr "Restart now"
+
+msgid "Deshacer lo que se alcanzó a hacer"
+msgstr "Undo what was done"
+
+msgid "Volver"
+msgstr "Back"
+
+msgid "Ir al inicio"
+msgstr "Go to start"
+
+msgid "CoreData Wipe {}"
+msgstr "CoreData Wipe {}"
+
+msgid "© 2026 CoreData LLC · coredata.pro · c@coredata.pro\n\nSoftware libre bajo la licencia GNU GPL v3 o posterior, sin garantía de ningún tipo. El borrado lo realiza nwipe dentro de ShredOS (GPL v2), que arranca con el cargador shim firmado por Microsoft y GRUB y Linux firmados por Debian. Las licencias, los avisos de terceros y cómo obtener el código fuente están en la carpeta «Licencias» de la instalación."
+msgstr "© 2026 CoreData LLC · coredata.pro · c@coredata.pro\n\nFree software under the GNU GPL v3 or later, with no warranty of any kind. The erasure is done by nwipe inside ShredOS (GPL v2), which boots with the Microsoft-signed shim loader and Debian-signed GRUB and Linux. The licenses, third-party notices and how to get the source code are in the \"Licencias\" folder of the installation."
+
+msgid "Cerrar"
+msgstr "Close"
