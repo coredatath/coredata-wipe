@@ -91,11 +91,11 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
       - run: sudo apt-get update && sudo apt-get install -y nsis
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: coredata-wipe-windows
           path: bin
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: paquete-arranque
           path: paquete_arranque
