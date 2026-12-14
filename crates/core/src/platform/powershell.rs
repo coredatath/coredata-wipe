@@ -58,6 +58,102 @@ pub fn ultimo_json(salida: &str) -> Option<Value> {
         .find_map(|l| serde_json::from_str(l).ok())
 }
 
+/// Proceso de PowerShell que se puede cancelar (uno a la vez).
+static EN_CURSO: std::sync::Mutex<Option<std::process::Child>> = std::sync::Mutex::new(None);
+static CANCELADO: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Detiene el PowerShell que corre con [`ejecutar_con_eventos`]. Devuelve si había uno.
+pub fn cancelar_en_curso() -> bool {
+    let mut g = EN_CURSO.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(hijo) = g.as_mut() {
+        CANCELADO.store(true, std::sync::atomic::Ordering::SeqCst);
+        let _ = hijo.kill();
+        true
+    } else {
+        false
+    }
+}
+
+/// Como [`ejecutar`], pero entrega en vivo las líneas `##…` que escribe el script
+/// (por ejemplo `##INICIO paso` y `##FIN paso ms`) y se puede cancelar.
+pub fn ejecutar_con_eventos(
+    paso: &str,
+    script: &str,
+    params: Value,
+    on_evento: &mut dyn FnMut(&str),
+) -> Result<Value> {
+    use std::io::{BufRead, Read};
+    use std::process::Stdio;
+    if !cfg!(windows) {
+        return Err(Error::NoSoportado(format!(
+            "el paso \"{paso}\" solo funciona en Windows"
+        )));
+    }
+    let completo = componer(script, &params);
+    let mut hijo = super::comando("powershell.exe")
+        .args([
+            "-NoProfile",
+            "-NonInteractive",
+            "-ExecutionPolicy",
+            "Bypass",
+            "-EncodedCommand",
+            &codificar(&completo),
+        ])
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .stdin(Stdio::null())
+        .spawn()
+        .map_err(|e| Error::Comando {
+            paso: paso.into(),
+            detalle: format!("no se pudo iniciar PowerShell: {e}"),
+        })?;
+    let salida = hijo.stdout.take().expect("stdout con tubería");
+    let mut errores = hijo.stderr.take().expect("stderr con tubería");
+    CANCELADO.store(false, std::sync::atomic::Ordering::SeqCst);
+    *EN_CURSO.lock().unwrap_or_else(|e| e.into_inner()) = Some(hijo);
+    let lector_errores = std::thread::spawn(move || {
+        let mut t = String::new();
+        let _ = errores.read_to_string(&mut t);
+        t
+    });
+    let mut stdout = String::new();
+    for linea in std::io::BufReader::new(salida).lines() {
+        let Ok(linea) = linea else { break };
+        let limpia = linea.trim().trim_start_matches('\u{feff}');
+        if let Some(evento) = limpia.strip_prefix("##") {
+            on_evento(evento.trim());
+        } else {
+            stdout.push_str(&linea);
+            stdout.push('\n');
+        }
+    }
+    let estado = EN_CURSO
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .take()
+        .map(|mut h| h.wait());
+    let stderr = lector_errores.join().unwrap_or_default();
+    if CANCELADO.swap(false, std::sync::atomic::Ordering::SeqCst) {
+        return Err(Error::Cancelado);
+    }
+    let exito = matches!(estado, Some(Ok(s)) if s.success());
+    if !exito {
+        let detalle = if stderr.trim().is_empty() {
+            stdout.trim().to_string()
+        } else {
+            stderr.trim().to_string()
+        };
+        return Err(Error::Comando {
+            paso: paso.into(),
+            detalle,
+        });
+    }
+    ultimo_json(&stdout).ok_or_else(|| Error::Comando {
+        paso: paso.into(),
+        detalle: format!("el script no devolvió JSON. Salida: {}", stdout.trim()),
+    })
+}
+
 pub fn ejecutar(paso: &str, script: &str, params: Value) -> Result<Value> {
     if !cfg!(windows) {
         return Err(Error::NoSoportado(format!(

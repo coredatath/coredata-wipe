@@ -37,6 +37,9 @@ pub enum Error {
         fuente: std::io::Error,
     },
 
+    #[error("operación cancelada")]
+    Cancelado,
+
     #[error("JSON inválido: {0}")]
     Json(#[from] serde_json::Error),
 }
@@ -58,6 +61,7 @@ impl Error {
             | Error::Trabajo(_)
             | Error::Paquete(_)
             | Error::Logo(_) => 3,
+            Error::Cancelado => 5,
             _ => 4,
         }
     }

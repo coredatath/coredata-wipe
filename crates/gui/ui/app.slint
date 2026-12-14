@@ -18,6 +18,12 @@ export struct ProblemaItem {
     mensaje: string,
 }
 
+export struct PasoRevision {
+    nombre: string,
+    estado: int, // 0 pendiente, 1 en curso, 2 listo
+    tiempo: string,
+}
+
 export struct LineaRegistro {
     texto: string,
     tipo: int, // 0 paso, 1 correcto, 2 error
@@ -208,6 +214,7 @@ component FilaDato inherits HorizontalLayout {
 }
 
 component Pie inherits HorizontalLayout {
+    vertical-stretch: 0;
     spacing: 10px;
     alignment: end;
     @children
@@ -271,6 +278,9 @@ export component AppWindow inherits Window {
     in property <image> f-logo;
 
     // Equipo
+    in property <[PasoRevision]> pasos-revision;
+    in property <string> revision-transcurrido;
+    in property <string> revision-estimado;
     in property <bool> diagnosticando;
     in property <bool> diagnostico-listo;
     in property <bool> apto;
@@ -324,6 +334,7 @@ export component AppWindow inherits Window {
     callback cargar-logo();
     callback quitar-logo();
     callback diagnosticar();
+    callback cancelar-revision();
     callback generar-informe();
     callback abrir-informe();
     callback abrir-carpeta-informes();
@@ -883,30 +894,72 @@ export component AppWindow inherits Window {
                     padding: 32px;
                     spacing: 14px;
                     HorizontalLayout {
+                        vertical-stretch: 0;
                         Titulo {
                             text: "Revisión del equipo";
                             horizontal-stretch: 1;
+                            vertical-alignment: center;
                         }
-                        Button {
+                        if !root.diagnosticando: Button {
                             text: "Volver a revisar";
-                            enabled: !root.diagnosticando;
                             clicked => {
                                 root.diagnosticar();
                             }
                         }
-                    }
-                    if root.diagnosticando: HorizontalLayout {
-                        spacing: 12px;
-                        alignment: start;
-                        Spinner {
-                            indeterminate: true;
-                            width: 24px;
-                            height: 24px;
+                        if root.diagnosticando: Button {
+                            text: "Cancelar revisión";
+                            clicked => {
+                                root.cancelar-revision();
+                            }
                         }
-                        Text {
-                            text: "Revisando Secure Boot, BitLocker, discos y espacio libre…";
-                            vertical-alignment: center;
-                            color: Tema.gris;
+                    }
+                    if root.diagnosticando: Tarjeta {
+                        vertical-stretch: 0;
+                        VerticalLayout {
+                            padding: 18px;
+                            spacing: 8px;
+                            HorizontalLayout {
+                                spacing: 10px;
+                                Spinner {
+                                    indeterminate: true;
+                                    width: 20px;
+                                    height: 20px;
+                                }
+                                Text {
+                                    text: "Revisando el equipo · " + root.revision-transcurrido;
+                                    font-weight: 600;
+                                    color: Tema.texto;
+                                    vertical-alignment: center;
+                                    horizontal-stretch: 1;
+                                }
+                            }
+                            Text {
+                                text: root.revision-estimado;
+                                font-size: 12px;
+                                color: Tema.gris;
+                                wrap: word-wrap;
+                            }
+                            for p in root.pasos-revision: HorizontalLayout {
+                                spacing: 10px;
+                                padding-left: 4px;
+                                Text {
+                                    width: 18px;
+                                    text: p.estado == 2 ? "✓" : p.estado == 1 ? "▸" : "○";
+                                    color: p.estado == 2 ? Tema.verde : p.estado == 1 ? Tema.azul-claro : #9aa3ad;
+                                    font-weight: 700;
+                                }
+                                Text {
+                                    text: p.nombre;
+                                    horizontal-stretch: 1;
+                                    color: p.estado == 0 ? Tema.gris : Tema.texto;
+                                    font-weight: p.estado == 1 ? 600 : 400;
+                                }
+                                Text {
+                                    text: p.tiempo;
+                                    color: Tema.gris;
+                                    font-size: 12px;
+                                }
+                            }
                         }
                     }
                     if root.diagnostico-listo && !root.diagnosticando: ScrollView {
@@ -972,7 +1025,7 @@ export component AppWindow inherits Window {
                             }
                         }
                     }
-                    if !root.diagnostico-listo && !root.diagnosticando: Rectangle {
+                    if !root.diagnostico-listo || root.diagnosticando: Rectangle {
                         vertical-stretch: 1;
                     }
                     if root.puede-omitir && root.diagnostico-listo && !root.diagnosticando: Rectangle {

@@ -4,6 +4,15 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-14
+
+### Changed
+
+- The machine check starts in the background as soon as the app opens, so it is usually finished by the time the technician reaches that step.
+- The check shows live progress: each part with its state and duration, the elapsed time and an estimate based on the last checks on the same machine. It can be cancelled.
+- Fixed the layout of the check page while it runs (buttons were stretched).
+- The installer script resolves its input paths before changing directory, and CI installs the libraries the Linux interface build needs.
+
 ## [0.4.0] - 2026-12-14
 
 ### Added
@@ -79,7 +88,8 @@ First public release, for testing.
 - Signed boot chain built from Debian 13 (shim, GRUB, Linux 6.12) and ShredOS 0.43.1.
 - Serial number check inside ShredOS before erasing.
 
-[Unreleased]: ../../compare/v0.4.0...HEAD
+[Unreleased]: ../../compare/v0.4.1...HEAD
+[0.4.1]: ../../releases/tag/v0.4.1
 [0.4.0]: ../../releases/tag/v0.4.0
 [0.3.0]: ../../releases/tag/v0.3.0
 [0.2.3]: ../../releases/tag/v0.2.3

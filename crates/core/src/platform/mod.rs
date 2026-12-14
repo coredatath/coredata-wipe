@@ -97,12 +97,23 @@ fn campo<T: serde::de::DeserializeOwned>(v: serde_json::Value, paso: &str) -> Re
 }
 
 pub fn inventario() -> Result<Inventario> {
-    let v = powershell::ejecutar(
+    inventario_con_progreso(&mut |_| {})
+}
+
+/// Inventario que informa cada parte mientras avanza (`INICIO paso` / `FIN paso ms`)
+/// y que se puede detener con [`cancelar_inventario`].
+pub fn inventario_con_progreso(on_evento: &mut dyn FnMut(&str)) -> Result<Inventario> {
+    let v = powershell::ejecutar_con_eventos(
         "inventario",
         powershell::INVENTARIO,
         json!({ "etiqueta": crate::ETIQUETA_PARTICION, "tamano_mb": crate::TAMANO_PARTICION_MB }),
+        on_evento,
     )?;
     campo(v, "inventario")
+}
+
+pub fn cancelar_inventario() -> bool {
+    powershell::cancelar_en_curso()
 }
 
 pub fn preparar_particion() -> Result<ParticionPreparada> {

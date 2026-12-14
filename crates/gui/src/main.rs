@@ -450,16 +450,28 @@ fn mostrar_diagnostico(ui: &AppWindow, inv: &Inventario, d: &Diagnostico) {
     ui.set_diagnostico_listo(true);
 }
 
-fn obtener_inventario(demo: bool) -> coredata_wipe_core::Result<Inventario> {
+fn obtener_inventario(
+    demo: bool,
+    al_evento: &mut dyn FnMut(&str),
+) -> coredata_wipe_core::Result<Inventario> {
     if demo {
         let texto = match std::env::var_os("CDWIPE_INVENTARIO") {
             Some(r) => std::fs::read_to_string(&r).map_err(|e| Error::io(Path::new(&r), e))?,
             None => INVENTARIO_DEMO.to_string(),
         };
-        std::thread::sleep(std::time::Duration::from_millis(600));
+        // Simula el avance para ver la interfaz fuera de Windows
+        let pausa: u64 = std::env::var("CDWIPE_DEMO_PAUSA_MS")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(350);
+        for (clave, _) in PASOS_REVISION.iter().skip(1) {
+            al_evento(&format!("INICIO {clave}"));
+            std::thread::sleep(std::time::Duration::from_millis(pausa));
+            al_evento(&format!("FIN {clave} {pausa}"));
+        }
         Ok(serde_json::from_str(&texto)?)
     } else {
-        platform::inventario()
+        platform::inventario_con_progreso(al_evento)
     }
 }
 
@@ -502,15 +514,173 @@ fn aplicar_diagnostico(ui: &AppWindow) {
     con_estado(|e| e.diagnostico = Some(d));
 }
 
+/// Partes de la revisión, en el orden en que corren.
+const PASOS_REVISION: [(&str, &str); 8] = [
+    ("00_powershell", "Iniciar PowerShell"),
+    ("01_secure_boot", "Secure Boot y llaves del firmware"),
+    (
+        "02_equipo",
+        "Datos del equipo: fabricante, serial, procesador y RAM",
+    ),
+    ("03_particiones", "Particiones y espacio sin asignar"),
+    (
+        "04_reducir_c",
+        "Cuánto se puede reducir C: (suele ser lo más lento)",
+    ),
+    ("05_bitlocker", "BitLocker"),
+    ("06_discos", "Discos"),
+    ("07_bateria", "Batería"),
+];
+
+thread_local! {
+    static TEMPORIZADOR: slint::Timer = slint::Timer::default();
+    static INICIO_REVISION: std::cell::Cell<Option<std::time::Instant>> = const { std::cell::Cell::new(None) };
+}
+
+fn ruta_historial() -> PathBuf {
+    platform::carpeta_datos().join("tiempos_revision.json")
+}
+
+/// Duraciones de las últimas revisiones completas en este equipo (ms).
+fn historial_revisiones() -> Vec<u64> {
+    std::fs::read_to_string(ruta_historial())
+        .ok()
+        .and_then(|t| serde_json::from_str::<Vec<u64>>(&t).ok())
+        .unwrap_or_default()
+}
+
+fn guardar_revision(ms: u64) {
+    let mut h = historial_revisiones();
+    h.push(ms);
+    let desde = h.len().saturating_sub(5);
+    let _ = std::fs::create_dir_all(platform::carpeta_datos());
+    let _ = std::fs::write(
+        ruta_historial(),
+        serde_json::to_string(&h[desde..]).unwrap_or_default(),
+    );
+}
+
+fn segundos(ms: u64) -> String {
+    if ms >= 60_000 {
+        format!("{} min {} s", ms / 60_000, (ms % 60_000) / 1000)
+    } else if ms >= 10_000 {
+        format!("{} s", ms / 1000)
+    } else {
+        format!("{:.1} s", ms as f64 / 1000.0)
+    }
+}
+
+fn reiniciar_pasos(ui: &AppWindow) {
+    ui.set_pasos_revision(ModelRc::new(VecModel::from(
+        PASOS_REVISION
+            .iter()
+            .enumerate()
+            .map(|(i, (_, nombre))| PasoRevision {
+                nombre: s(nombre),
+                estado: if i == 0 { 1 } else { 0 },
+                tiempo: s(""),
+            })
+            .collect::<Vec<_>>(),
+    )));
+}
+
+/// Aplica un evento `INICIO paso` o `FIN paso ms` del script de inventario.
+fn evento_revision(ui: &AppWindow, evento: &str) {
+    let m = ui.get_pasos_revision();
+    let mut partes = evento.split_whitespace();
+    let (tipo, clave) = (partes.next().unwrap_or(""), partes.next().unwrap_or(""));
+    let Some(i) = PASOS_REVISION.iter().position(|(c, _)| *c == clave) else {
+        return;
+    };
+    // El primer evento confirma que PowerShell ya arrancó
+    if let Some(mut p0) = m.row_data(0) {
+        if p0.estado != 2 {
+            let ms = INICIO_REVISION
+                .with(|c| c.get())
+                .map(|t| t.elapsed().as_millis() as u64)
+                .unwrap_or(0);
+            p0.estado = 2;
+            p0.tiempo = s(segundos(ms));
+            m.set_row_data(0, p0);
+        }
+    }
+    if let Some(mut p) = m.row_data(i) {
+        match tipo {
+            "INICIO" => p.estado = 1,
+            "FIN" => {
+                p.estado = 2;
+                let ms: u64 = partes.next().and_then(|x| x.parse().ok()).unwrap_or(0);
+                p.tiempo = s(segundos(ms));
+            }
+            _ => {}
+        }
+        m.set_row_data(i, p);
+    }
+}
+
+fn actualizar_reloj(ui: &AppWindow) {
+    let Some(inicio) = INICIO_REVISION.with(|c| c.get()) else {
+        return;
+    };
+    let ms = inicio.elapsed().as_millis() as u64;
+    ui.set_revision_transcurrido(s(segundos(ms)));
+    let h = historial_revisiones();
+    ui.set_revision_estimado(s(if h.is_empty() {
+        "Primera revisión en este equipo: puede tardar hasta un minuto, sobre todo si hay que calcular cuánto se puede reducir C:. Puede seguir trabajando en otras pantallas mientras termina.".to_string()
+    } else {
+        let promedio = h.iter().sum::<u64>() / h.len() as u64;
+        if ms < promedio {
+            format!(
+                "En este equipo suele tardar unos {}; faltan unos {}.",
+                segundos(promedio),
+                segundos(promedio - ms)
+            )
+        } else {
+            format!(
+                "En este equipo suele tardar unos {}; esta vez va más lenta, pero sigue avanzando.",
+                segundos(promedio)
+            )
+        }
+    }));
+}
+
 fn diagnosticar(ui: &AppWindow) {
     ui.set_diagnosticando(true);
+    ui.set_diagnostico_listo(false);
     mensaje(ui, "", false);
+    reiniciar_pasos(ui);
+    INICIO_REVISION.with(|c| c.set(Some(std::time::Instant::now())));
+    actualizar_reloj(ui);
+    let d = ui.as_weak();
+    TEMPORIZADOR.with(|t| {
+        t.start(
+            slint::TimerMode::Repeated,
+            std::time::Duration::from_millis(500),
+            move || {
+                if let Some(ui) = d.upgrade() {
+                    actualizar_reloj(&ui);
+                }
+            },
+        )
+    });
     let demo = con_estado(|e| e.demo);
     let debil = ui.as_weak();
     std::thread::spawn(move || {
         let inicio = std::time::Instant::now();
-        let r = obtener_inventario(demo);
+        let d2 = debil.clone();
+        let mut al_evento = move |ev: &str| {
+            let ev = ev.to_string();
+            let d3 = d2.clone();
+            let _ = slint::invoke_from_event_loop(move || {
+                if let Some(ui) = d3.upgrade() {
+                    evento_revision(&ui, &ev);
+                }
+            });
+        };
+        let r = obtener_inventario(demo, &mut al_evento);
+        let total = inicio.elapsed().as_millis() as u64;
         if let Ok(inv) = &r {
+            guardar_revision(total);
             let partes: Vec<String> = inv
                 .tiempos_ms
                 .iter()
@@ -519,7 +689,7 @@ fn diagnosticar(ui: &AppWindow) {
             registrar_en_disco(
                 &format!(
                     "Revisión del equipo en {:.1} s{}",
-                    inicio.elapsed().as_secs_f32(),
+                    total as f64 / 1000.0,
                     if partes.is_empty() {
                         String::new()
                     } else {
@@ -531,6 +701,8 @@ fn diagnosticar(ui: &AppWindow) {
         }
         let _ = slint::invoke_from_event_loop(move || {
             let Some(ui) = debil.upgrade() else { return };
+            TEMPORIZADOR.with(|t| t.stop());
+            INICIO_REVISION.with(|c| c.set(None));
             ui.set_diagnosticando(false);
             match r {
                 Ok(inv) => {
@@ -540,6 +712,14 @@ fn diagnosticar(ui: &AppWindow) {
                     });
                     ui.set_omitir_bloqueos(false);
                     aplicar_diagnostico(&ui);
+                }
+                Err(Error::Cancelado) => {
+                    ui.set_diagnostico_listo(false);
+                    mensaje(
+                        &ui,
+                        "Revisión cancelada. Pulse «Volver a revisar» para empezar de nuevo.",
+                        false,
+                    );
                 }
                 Err(e) => {
                     ui.set_diagnostico_listo(false);
@@ -1042,6 +1222,9 @@ fn main() -> Result<(), slint::PlatformError> {
     actualizar_pendiente(&ui);
     verificar_paquete(&ui);
     buscar_actualizacion(&ui);
+    // La revisión del equipo empieza de una vez, en segundo plano: cuando el técnico
+    // llega a ese paso, normalmente ya terminó.
+    diagnosticar(&ui);
 
     let d = ui.as_weak();
     ui.on_ver_novedades(move || {
@@ -1298,6 +1481,10 @@ fn main() -> Result<(), slint::PlatformError> {
             con_estado(|e| e.logo = None);
             mostrar_logo(&ui, None);
         }
+    });
+
+    ui.on_cancelar_revision(move || {
+        platform::cancelar_inventario();
     });
 
     let d = ui.as_weak();

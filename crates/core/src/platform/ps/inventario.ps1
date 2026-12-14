@@ -6,8 +6,15 @@ function Intentar([scriptblock]$Bloque) { try { & $Bloque } catch { $null } }
 # Tiempo de cada parte, para encontrar lo lento en el registro
 $reloj = [Diagnostics.Stopwatch]::StartNew()
 $tiempos = [ordered]@{}
-function Marca([string]$Nombre) { $tiempos[$Nombre] = $reloj.ElapsedMilliseconds; $reloj.Restart() }
+# Las líneas ## se leen en vivo para mostrar el avance en la interfaz
+function Inicia([string]$Nombre) { [Console]::Out.WriteLine("##INICIO $Nombre"); [Console]::Out.Flush() }
+function Marca([string]$Nombre) {
+    $tiempos[$Nombre] = $reloj.ElapsedMilliseconds
+    [Console]::Out.WriteLine("##FIN $Nombre $($reloj.ElapsedMilliseconds)"); [Console]::Out.Flush()
+    $reloj.Restart()
+}
 
+Inicia '01_secure_boot'
 $identidad = [Security.Principal.WindowsIdentity]::GetCurrent()
 $esAdmin = (New-Object Security.Principal.WindowsPrincipal($identidad)).IsInRole(
     [Security.Principal.WindowsBuiltInRole]::Administrator)
@@ -18,6 +25,7 @@ $secureBoot = Intentar { Confirm-SecureBootUEFI }
 $db = Intentar { [Convert]::ToBase64String((Get-SecureBootUEFI -Name db).Bytes) }
 Marca '01_secure_boot'
 
+Inicia '02_equipo'
 $cs   = Get-CimInstance Win32_ComputerSystem
 $csp  = Get-CimInstance Win32_ComputerSystemProduct
 $bios = Get-CimInstance Win32_BIOS
@@ -27,12 +35,14 @@ $ram  = (Get-CimInstance Win32_PhysicalMemory | Measure-Object -Property Capacit
 $placa = "$(Intentar { (Get-CimInstance Win32_BaseBoard | Select-Object -First 1).SerialNumber })".Trim()
 Marca '02_equipo'
 
+Inicia '03_particiones'
 $particionC = Intentar { Get-Partition -DriveLetter C }
 $volumenC   = Intentar { Get-Volume -DriveLetter C }
 $cdwipe = [bool](Intentar { Get-Volume -FileSystemLabel $Params.etiqueta -ErrorAction Stop })
 $libreDisco = 0
 if ($particionC) { $libreDisco = [uint64](Intentar { (Get-Disk -Number $particionC.DiskNumber).LargestFreeExtent }) }
 Marca '03_particiones'
+Inicia '04_reducir_c'
 # Calcular cuánto se puede reducir C: obliga a Windows a analizar todo el volumen (lento).
 # Solo se hace si la partición no existe y no hay espacio sin asignar suficiente.
 $reducible = 0
@@ -51,6 +61,7 @@ if (-not $cdwipe -and $libreDisco -lt ($Params.tamano_mb + 2) * 1MB) {
 }
 Marca '04_reducir_c'
 
+Inicia '05_bitlocker'
 $bitlocker = $null
 $bl = Intentar { Get-BitLockerVolume -MountPoint 'C:' }
 if ($bl) {
@@ -63,6 +74,7 @@ if ($bl) {
 }
 Marca '05_bitlocker'
 
+Inicia '06_discos'
 $discos = @(Get-PhysicalDisk | Sort-Object { [int]$_.DeviceId } | ForEach-Object {
     [ordered]@{
         numero       = [uint32]$_.DeviceId
@@ -76,6 +88,7 @@ $discos = @(Get-PhysicalDisk | Sort-Object { [int]$_.DeviceId } | ForEach-Object
 })
 Marca '06_discos'
 
+Inicia '07_bateria'
 $bateria = $null
 $bat = Intentar { Get-CimInstance Win32_Battery | Select-Object -First 1 }
 if ($bat) {
