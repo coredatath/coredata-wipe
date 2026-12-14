@@ -1,0 +1,35 @@
+# Changelog
+
+All notable changes to this project are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+## [0.2.0] - 2026-12-14
+
+First public release, for testing.
+
+### Added
+
+- Windows graphical interface (Slint): template editor with logo, machine check, work order, confirmation, preparation, undo and restart control.
+- Pre-erasure report ("hoja de vida") in PDF. It is saved on the machine and delivered to the USB stick together with the nwipe certificates.
+- Windows installer (NSIS) with silent mode. Uninstalling first reverts a pending preparation.
+- Activity log in `%ProgramData%\CoreDataWipe\registro.log`.
+
+### Changed
+
+- The serial number written to the boot configuration uses the exact case reported by the firmware, so ShredOS does not power off on a case-only difference.
+- Native commands in PowerShell scripts run through a helper, so an expected `bcdedit` or `mountvol` error no longer aborts the script.
+- The boot entry is checked against the firmware boot list, and added to it if missing.
+- Licensed under GPL-3.0-or-later.
+
+## [0.1.0] - 2026-12-10
+
+### Added
+
+- Command-line tool: machine check, templates, preparation, undo.
+- Signed boot chain built from Debian 13 (shim, GRUB, Linux 6.12) and ShredOS 0.43.1.
+- Serial number check inside ShredOS before erasing.
+
+[Unreleased]: ../../compare/v0.2.0...HEAD
+[0.2.0]: ../../releases/tag/v0.2.0
+[0.1.0]: ../../releases/tag/v0.1.0

@@ -1,0 +1,54 @@
+name: Bug report
+description: Something does not work as expected
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Security problems, or anything that could erase the wrong machine or disk, must not be reported here.** See SECURITY.md.
+  - type: input
+    id: version
+    attributes:
+      label: CoreData Wipe version
+      placeholder: "0.2.0"
+    validations:
+      required: true
+  - type: input
+    id: machine
+    attributes:
+      label: Computer model / firmware or virtual machine
+      placeholder: "Lenovo ThinkPad T14 Gen 3, BIOS 1.45 — or Proxmox 9.1 OVMF"
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      placeholder: "Windows 11 Pro 24H2"
+  - type: dropdown
+    id: stage
+    attributes:
+      label: Where did it fail?
+      options:
+        - Installer
+        - Machine check
+        - Templates / PDF report
+        - Preparation in Windows
+        - Boot (shim / GRUB / ShredOS)
+        - Erasure or certificates
+        - Undo
+        - Command line
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: "%ProgramData%\\CoreDataWipe\\registro.log, and the nwipe_log_*.txt files from the USB stick. Remove customer data first."
+      render: text

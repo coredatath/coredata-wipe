@@ -1,0 +1,11 @@
+# Va en la partición EFI como \EFI\debian\grub.cfg (ruta fija del GRUB firmado de Debian).
+# La aplicación de Windows reemplaza {{SERIAL}} y {{NWIPE_OPTIONS}} por trabajo.
+set timeout=0
+set default=0
+search --no-floppy --file --set=root /boot/shredos.id
+menuentry "CoreData Wipe" {
+    linux ($root)/boot/vmlinuz console=tty3 loglevel=3 coredata_serial={{SERIAL}} nwipe_options="{{NWIPE_OPTIONS}}"
+    initrd ($root)/boot/initrd.img
+}
+# Ejemplo de NWIPE_OPTIONS (nunca usar --autopoweroff en modo USB):
+#   --autonuke --nogui --method=random --verify=last --nousb --nowait

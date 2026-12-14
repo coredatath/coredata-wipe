@@ -1,0 +1,9 @@
+/target
+/boot/salida
+/boot/descargas
+*.img
+*.fd
+/instalador/bin
+/instalador/arranque
+/instalador/salida
+/instalador/Licencias

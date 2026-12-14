@@ -1,0 +1,5 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2026 CoreData LLC
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Registra el estado de Secure Boot y lockdown para el informe
+{ echo "Kernel: $(uname -r)"; echo "Lockdown: $(cat /sys/kernel/security/lockdown 2>/dev/null)"; dmesg | grep -i -m3 "secure boot\|lockdown"; } > /nwipe_log_coredata_secureboot.txt

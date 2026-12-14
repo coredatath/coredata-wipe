@@ -1,0 +1,30 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2026 CoreData LLC
+# SPDX-License-Identifier: GPL-3.0-or-later
+# CoreData: verificación previa al borrado. Si el serial del equipo no coincide con el del trabajo, apaga sin borrar.
+LOG=/nwipe_log_coredata_prewipe.txt
+expect=$(sed -n 's/.*coredata_serial=\([^ ]*\).*/\1/p' /proc/cmdline)
+actual=$(dmidecode -s system-serial-number 2>/dev/null | tr -d ' ')
+{ echo "[$(date '+%Y/%m/%d %H:%M:%S')] CoreData pre-wipe"; echo "Serial esperado: $expect"; echo "Serial detectado: $actual"
+  for d in /sys/class/nvme/nvme*; do [ -e "$d" ] && echo "NVMe $(basename $d): modelo=$(cat $d/model | xargs) serial=$(cat $d/serial | xargs)"; done
+  nvme id-ctrl /dev/nvme0 -H 2>/dev/null | grep -i -A4 "sanicap" ; } > $LOG 2>&1
+if [ -z "$expect" ] || [ "$expect" != "$actual" ]; then
+  echo "SERIAL NO COINCIDE - SE CANCELA EL BORRADO Y SE APAGA" | tee -a $LOG > /dev/tty1
+  sleep 5; poweroff -f
+fi
+echo "Serial verificado, continúa el borrado" >> $LOG
+# Hoja de vida (informe previo en PDF) desde la partición CDWIPE a la RAM, para entregarla en la USB al final
+mkdir -p /tmp/cdwipe /tmp/coredata_informe
+for m in vfat nls_cp437 nls_ascii nls_iso8859_1; do modprobe $m 2>/dev/null; done
+dev=$(findfs LABEL=CDWIPE 2>/dev/null)
+if [ -n "$dev" ] && mount -t vfat -o ro "$dev" /tmp/cdwipe 2>>$LOG; then
+  cp /tmp/cdwipe/coredata/*.pdf /tmp/coredata_informe/ 2>>$LOG && echo "Hoja de vida copiada a RAM: $(ls /tmp/coredata_informe)" >> $LOG
+  umount /tmp/cdwipe
+else
+  echo "No se encontró la partición CDWIPE para leer la hoja de vida" >> $LOG
+fi
+# archive_log.sh -r mueve /nwipe_log* a /sent antes del borrado; se restaura para que salga al USB al final
+( while [ ! -f /sent/nwipe_log_coredata_prewipe.txt ]; do sleep 2; done
+  cp /sent/nwipe_log_coredata_prewipe.txt /nwipe_log_coredata_verificacion.txt
+  cp /sent/nwipe_log_coredata_secureboot.txt /nwipe_log_coredata_estado_secureboot.txt 2>/dev/null
+  cp /tmp/coredata_informe/*.pdf / 2>/dev/null ) &

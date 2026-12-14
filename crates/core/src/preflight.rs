@@ -1,0 +1,359 @@
+// SPDX-FileCopyrightText: 2026 CoreData LLC
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! Diagnóstico previo: con el inventario del equipo decide si se puede
+//! preparar el borrado y avisa de lo que el técnico debe saber.
+
+use base64::Engine;
+use serde::{Deserialize, Serialize};
+
+use crate::job::{normalizar_serial, serial_es_generico};
+use crate::secureboot::{self, Compatibilidad};
+
+/// Inventario que devuelve `platform::inventario()` (PowerShell → JSON).
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+#[serde(default)]
+pub struct Inventario {
+    pub es_admin: bool,
+    /// "UEFI" o "Legacy".
+    pub firmware: String,
+    pub secure_boot: Option<bool>,
+    /// Bytes de `db` en base64.
+    pub db_base64: Option<String>,
+    pub fabricante: String,
+    pub modelo: String,
+    pub serial: String,
+    pub uuid: String,
+    pub bios: String,
+    pub cpu: String,
+    pub ram_bytes: u64,
+    pub windows: String,
+    pub nombre_equipo: String,
+    pub disco_sistema: Option<u32>,
+    pub c_tamano_bytes: u64,
+    pub c_libre_bytes: u64,
+    /// Cuánto se puede reducir C: según `Get-PartitionSupportedSize`.
+    pub c_reducible_bytes: u64,
+    pub bitlocker: Option<BitLocker>,
+    pub discos: Vec<Disco>,
+    pub bateria: Option<Bateria>,
+    pub particion_cdwipe_existente: bool,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+#[serde(default)]
+pub struct BitLocker {
+    /// "On" u "Off".
+    pub proteccion: String,
+    /// "FullyEncrypted", "FullyDecrypted", "EncryptionInProgress", ...
+    pub estado_volumen: String,
+    pub metodo: String,
+    pub tiene_clave_recuperacion: bool,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+#[serde(default)]
+pub struct Disco {
+    pub numero: u32,
+    pub modelo: String,
+    pub serial: String,
+    pub tamano_bytes: u64,
+    /// "SSD", "HDD", "Unspecified".
+    pub tipo_medio: String,
+    /// "NVMe", "SATA", "USB", "RAID", ...
+    pub bus: String,
+    pub salud: String,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+#[serde(default)]
+pub struct Bateria {
+    pub carga_pct: Option<u32>,
+    pub conectado_ac: Option<bool>,
+    pub capacidad_diseno_mwh: Option<u64>,
+    pub capacidad_actual_mwh: Option<u64>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Nivel {
+    /// Impide preparar el borrado.
+    Bloqueo,
+    /// Se informa y se continúa.
+    Aviso,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Problema {
+    pub nivel: Nivel,
+    pub codigo: String,
+    pub mensaje: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Diagnostico {
+    pub apto: bool,
+    pub compatibilidad: Compatibilidad,
+    pub problemas: Vec<Problema>,
+}
+
+const MB: u64 = 1024 * 1024;
+const GB: f64 = 1024.0 * 1024.0 * 1024.0;
+
+impl Diagnostico {
+    pub fn bloqueos(&self) -> Vec<&Problema> {
+        self.problemas
+            .iter()
+            .filter(|p| p.nivel == Nivel::Bloqueo)
+            .collect()
+    }
+}
+
+/// Evalúa el inventario. `serial_confirmado` es el serial que el técnico
+/// escribió (o recibió en la orden) para confirmar que es el equipo correcto.
+pub fn evaluar(inv: &Inventario, serial_confirmado: Option<&str>) -> Diagnostico {
+    let mut p = Vec::new();
+    let mut bloqueo = |codigo: &str, mensaje: String| {
+        p.push(Problema {
+            nivel: Nivel::Bloqueo,
+            codigo: codigo.into(),
+            mensaje,
+        })
+    };
+
+    if !inv.es_admin {
+        bloqueo(
+            "sin_admin",
+            "La aplicación debe ejecutarse como administrador.".into(),
+        );
+    }
+    let es_uefi = inv.firmware.eq_ignore_ascii_case("UEFI");
+    let db = inv.db_base64.as_deref().and_then(|b| {
+        base64::engine::general_purpose::STANDARD
+            .decode(b.trim())
+            .ok()
+    });
+    let compat = secureboot::evaluar(es_uefi, inv.secure_boot, db.as_deref());
+    match &compat {
+        Compatibilidad::RequiereCaTerceros => bloqueo(
+            "secure_boot_sin_ca_terceros",
+            "Secure Boot está activo y el firmware no confía en la CA de terceros de Microsoft \
+             (equipo tipo Secured-core). Hay que habilitar \"Allow Microsoft 3rd Party UEFI CA\" \
+             o agregar Microsoft UEFI CA 2023 antes de continuar."
+                .into(),
+        ),
+        Compatibilidad::Indeterminado { motivo } => bloqueo(
+            "arranque_indeterminado",
+            format!("No se puede garantizar el arranque del borrado: {motivo}."),
+        ),
+        _ => {}
+    }
+    let ram_gb = inv.ram_bytes as f64 / GB;
+    if ram_gb < crate::RAM_MINIMA_GB - 0.3 {
+        bloqueo(
+            "ram_insuficiente",
+            format!(
+                "El equipo tiene {ram_gb:.1} GB de RAM; ShredOS necesita al menos {} GB.",
+                crate::RAM_MINIMA_GB
+            ),
+        );
+    }
+    if serial_es_generico(&inv.serial) {
+        bloqueo(
+            "serial_generico",
+            format!(
+                "El serial del equipo (\"{}\") es genérico; no se puede verificar la identidad del equipo en el arranque.",
+                inv.serial
+            ),
+        );
+    }
+    if let Some(conf) = serial_confirmado {
+        if !normalizar_serial(conf).eq_ignore_ascii_case(&normalizar_serial(&inv.serial)) {
+            bloqueo(
+                "serial_no_coincide",
+                format!(
+                    "El serial confirmado ({conf}) no coincide con el del equipo ({}).",
+                    inv.serial
+                ),
+            );
+        }
+    }
+    if inv.disco_sistema.is_none() {
+        bloqueo(
+            "sin_disco_sistema",
+            "No se pudo identificar el disco donde está C:.".into(),
+        );
+    }
+    let necesario = (crate::TAMANO_PARTICION_MB + 100) * MB;
+    if !inv.particion_cdwipe_existente && inv.c_reducible_bytes < necesario {
+        bloqueo(
+            "sin_espacio",
+            format!(
+                "C: solo se puede reducir {} MB; se necesitan {} MB para la partición de ShredOS.",
+                inv.c_reducible_bytes / MB,
+                necesario / MB
+            ),
+        );
+    }
+    if let Some(bl) = &inv.bitlocker {
+        if bl.estado_volumen.contains("InProgress") {
+            bloqueo(
+                "bitlocker_en_progreso",
+                format!(
+                    "BitLocker está cifrando o descifrando C: ({}); espere a que termine.",
+                    bl.estado_volumen
+                ),
+            );
+        }
+    }
+
+    let mut aviso = |codigo: &str, mensaje: String| {
+        p.push(Problema {
+            nivel: Nivel::Aviso,
+            codigo: codigo.into(),
+            mensaje,
+        })
+    };
+    if let Some(bl) = &inv.bitlocker {
+        if bl.proteccion.eq_ignore_ascii_case("On") {
+            aviso(
+                "bitlocker_activo",
+                "BitLocker está activo en C:; se suspenderá por un reinicio para que no pida la clave de recuperación."
+                    .into(),
+            );
+        }
+    }
+    let internos: Vec<&Disco> = inv
+        .discos
+        .iter()
+        .filter(|d| !d.bus.eq_ignore_ascii_case("USB"))
+        .collect();
+    if internos.len() > 1 {
+        aviso(
+            "varios_discos",
+            format!(
+                "El equipo tiene {} discos internos; se borrarán todos.",
+                internos.len()
+            ),
+        );
+    }
+    if internos.iter().any(|d| d.bus.eq_ignore_ascii_case("RAID")) {
+        aviso(
+            "raid",
+            "Hay un disco en modo RAID; verifique que ShredOS lo detecte como disco individual."
+                .into(),
+        );
+    }
+    if inv.discos.iter().any(|d| d.bus.eq_ignore_ascii_case("USB")) {
+        aviso(
+            "usb_conectado",
+            "Hay discos USB conectados; no se borrarán y el primero FAT32 recibirá los certificados.".into(),
+        );
+    }
+    if let Some(b) = &inv.bateria {
+        if b.conectado_ac == Some(false) {
+            aviso(
+                "sin_cargador",
+                "El portátil está sin cargador; conéctelo antes de reiniciar, el borrado puede tardar horas.".into(),
+            );
+        }
+    }
+    if inv.particion_cdwipe_existente {
+        aviso(
+            "particion_existente",
+            "Ya existe una partición CDWIPE de un trabajo anterior; se reutilizará.".into(),
+        );
+    }
+
+    let apto = !p.iter().any(|x| x.nivel == Nivel::Bloqueo);
+    Diagnostico {
+        apto,
+        compatibilidad: compat,
+        problemas: p,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn inventario_bueno() -> Inventario {
+        let db = std::fs::read(format!(
+            "{}/tests/fixtures/db_comun.bin",
+            env!("CARGO_MANIFEST_DIR")
+        ))
+        .unwrap();
+        Inventario {
+            es_admin: true,
+            firmware: "UEFI".into(),
+            secure_boot: Some(true),
+            db_base64: Some(base64::engine::general_purpose::STANDARD.encode(db)),
+            fabricante: "LENOVO".into(),
+            modelo: "ThinkPad T14".into(),
+            serial: "PF-RENT0815".into(),
+            ram_bytes: 16 * 1024 * MB,
+            disco_sistema: Some(0),
+            c_reducible_bytes: 50_000 * MB,
+            discos: vec![Disco {
+                numero: 0,
+                modelo: "Samsung PM9A1".into(),
+                bus: "NVMe".into(),
+                ..Default::default()
+            }],
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn equipo_apto() {
+        let d = evaluar(&inventario_bueno(), Some("pf-rent0815"));
+        assert!(d.apto, "{:?}", d.problemas);
+    }
+
+    #[test]
+    fn bloquea_por_serial_ram_y_secured_core() {
+        let mut inv = inventario_bueno();
+        inv.ram_bytes = 2 * 1024 * MB;
+        let db = std::fs::read(format!(
+            "{}/tests/fixtures/db_securedcore.bin",
+            env!("CARGO_MANIFEST_DIR")
+        ))
+        .unwrap();
+        inv.db_base64 = Some(base64::engine::general_purpose::STANDARD.encode(db));
+        let d = evaluar(&inv, Some("OTRO"));
+        assert!(!d.apto);
+        let codigos: Vec<_> = d.bloqueos().iter().map(|p| p.codigo.as_str()).collect();
+        assert!(codigos.contains(&"ram_insuficiente"));
+        assert!(codigos.contains(&"serial_no_coincide"));
+        assert!(codigos.contains(&"secure_boot_sin_ca_terceros"));
+    }
+
+    #[test]
+    fn avisos_no_bloquean() {
+        let mut inv = inventario_bueno();
+        inv.bitlocker = Some(BitLocker {
+            proteccion: "On".into(),
+            estado_volumen: "FullyEncrypted".into(),
+            ..Default::default()
+        });
+        inv.discos.push(Disco {
+            numero: 1,
+            bus: "USB".into(),
+            ..Default::default()
+        });
+        let d = evaluar(&inv, None);
+        assert!(d.apto);
+        assert!(d.problemas.iter().any(|p| p.codigo == "bitlocker_activo"));
+        assert!(d.problemas.iter().any(|p| p.codigo == "usb_conectado"));
+    }
+
+    #[test]
+    fn sin_espacio_y_legacy() {
+        let mut inv = inventario_bueno();
+        inv.c_reducible_bytes = 100 * MB;
+        inv.firmware = "Legacy".into();
+        let d = evaluar(&inv, None);
+        let codigos: Vec<_> = d.bloqueos().iter().map(|p| p.codigo.as_str()).collect();
+        assert!(codigos.contains(&"sin_espacio"));
+        assert!(codigos.contains(&"arranque_indeterminado"));
+    }
+}

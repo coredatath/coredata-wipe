@@ -1,0 +1,21 @@
+[package]
+name = "coredata-wipe-core"
+description = "Lógica de CoreData Wipe: plantillas, configuración de nwipe/ShredOS, Secure Boot y preparación del arranque"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+sha2.workspace = true
+hmac.workspace = true
+hex.workspace = true
+base64.workspace = true
+chrono.workspace = true
+regex.workspace = true

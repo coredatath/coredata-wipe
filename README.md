@@ -1,0 +1,163 @@
+# CoreData Wipe
+
+**Remote, unattended secure erasure of Windows computers with [nwipe](https://github.com/martijnvanbrummelen/nwipe), with Secure Boot left on and no USB boot media.**
+
+[Leer en español](README.es.md)
+
+> [!CAUTION]
+> CoreData Wipe **permanently destroys all data on every internal disk** of the computer it is run on. That is its purpose. Read [Safeguards](#safeguards) before using it, and try it in a virtual machine first.
+
+CoreData Wipe runs on the Windows computer to be erased: locally, through remote support, or silently from an RMM tool such as Datto RMM. It works in five steps:
+
+1. It checks the machine.
+2. It produces a pre-erasure inventory report in PDF.
+3. It copies a small, signed boot environment to a new 512 MB partition.
+4. It schedules a one-time boot into it.
+5. On restart, [ShredOS](https://github.com/PartialVolume/shredos.x86_64) and nwipe erase every internal disk, without anyone at the keyboard, and write the erasure certificates to a USB stick.
+
+It was built by [CoreData](https://coredata.pro) to decommission rented laptops at customer sites without sending a technician.
+
+## How it works
+
+```
+Windows (CoreData Wipe)                      Next boot (one time only)
+─────────────────────────                    ───────────────────────────────────────────
+1. Check: Secure Boot keys, BitLocker,       UEFI firmware
+   RAM, free space, serial number              └─ shimx64.efi   signed by Microsoft (UEFI CA 2011 + 2023)
+2. Pre-erasure report (PDF)                       └─ grubx64.efi   signed by Debian
+3. Shrink C: by 528 MB, create a hidden             └─ Linux 6.12  signed by Debian (lockdown mode)
+   FAT32 partition "CDWIPE"                              └─ ShredOS 0.43.1 user space
+4. Copy boot files to it and to the                          ├─ serial number check: powers off if it does not match
+   EFI system partition                                      ├─ nwipe: method, rounds, verification from the template
+5. bcdedit: one-time boot entry                              └─ certificates + report → USB stick
+6. Suspend BitLocker for one restart
+```
+
+The boot chain uses Debian's signed shim, GRUB and kernel. It therefore works on computers that trust the Microsoft third-party UEFI CA, which covers the vast majority of PCs, without turning Secure Boot off.
+
+## Features
+
+- **Native Windows interface** (Rust and [Slint](https://slint.dev)). A six-step wizard: start, template, machine check, work order, confirmation and preparation.
+- **Silent command line** for RMM tools, with JSON output and documented exit codes.
+- **Customer templates** (`.cdwipe`):
+  - organization, customer, technician and logo for the certificates;
+  - erasure method, rounds and verification;
+  - export and import between machines, with optional HMAC signing.
+- **Pre-erasure report** in PDF: hardware, disks, battery health, Secure Boot and BitLocker state, and the planned erasure. It is saved on the machine and also delivered to the USB stick with the certificates.
+- **Secure Boot check before any change.** The app reads the firmware's `db` and predicts whether the signed boot chain will start. It refuses to continue on machines that will not boot it, such as Secured-core PCs.
+- **Reversible until restart.** "Undo" removes the boot entry and the partition and gives the space back to C:.
+
+## Safeguards
+
+- The serial number is checked twice: when the job is prepared, and again inside ShredOS against the SMBIOS serial before erasing. On mismatch the machine powers off without erasing, and the next start goes back to Windows. Generic serials ("To be filled by O.E.M.", empty, all zeros) are rejected.
+- The technician must type the serial number and tick an explicit confirmation.
+- Secure Boot compatibility, BitLocker state, RAM (4 GB minimum) and free space are checked before anything is written.
+- The boot entry is one-time (`bootsequence`). If the erasure environment fails to start, the next restart returns to Windows.
+- USB disks are never erased (`--nousb`).
+
+## Requirements
+
+| | |
+|---|---|
+| Windows | Windows 10 or 11, 64-bit, UEFI mode, GPT system disk |
+| Secure Boot | Off, or on with the Microsoft UEFI CA 2011 or 2023 in `db` |
+| Memory | 4 GB or more (ShredOS runs entirely in RAM) |
+| Disk | C: must be able to shrink by about 600 MB |
+| Certificates | A FAT32 or exFAT USB stick connected during the erasure |
+
+Not supported: legacy BIOS mode, Secured-core PCs that do not trust the third-party CA, Windows on ARM.
+
+## Project status
+
+Version 0.2 is a **test release**. It has not been used on customer machines yet.
+
+| Area | Status |
+|---|---|
+| Boot chain with Secure Boot (2011-only, 2023-only and mixed `db`) | Tested in QEMU/OVMF |
+| Full erasure, certificates and report on USB | Tested in QEMU/OVMF |
+| Rejection of Secured-core firmware | Tested in QEMU/OVMF |
+| Windows steps (partition, `bcdedit`, BitLocker, undo) | **Not yet tested on real Windows** |
+| Firmware from Dell, HP, Lenovo | Not yet tested |
+| Code signing | Pending |
+
+See [docs/TESTING.md](docs/TESTING.md) for the test plan.
+
+## Install
+
+Download `CoreDataWipe-<version>-setup.exe` from [Releases](../../releases) and check it against `SHA256SUMS`. The installer accepts `/S` for silent installation.
+
+## Usage
+
+### Graphical interface
+
+Open **CoreData Wipe** from the Start menu (it asks for administrator rights) and follow the steps. Templates are stored in `%ProgramData%\CoreDataWipe\plantillas`. Reports and the activity log are in `%ProgramData%\CoreDataWipe\informes` and `registro.log`.
+
+### Command line (RMM)
+
+```powershell
+$cli = "C:\Program Files\CoreData Wipe\coredata-wipe.exe"
+
+& $cli --json diagnostico --serial PF1ABC23            # check only, changes nothing
+& $cli --json preparar --plantilla cliente.cdwipe `
+       --orden OT-2026-0001 --serial PF1ABC23 --si --reiniciar 60
+& $cli --json deshacer --si                            # cancel before the restart
+```
+
+| Exit code | Meaning |
+|---|---|
+| 0 | Success |
+| 2 | Blocked by the machine check |
+| 3 | Invalid template, job or boot package |
+| 4 | System error |
+| 5 | Cancelled |
+
+The interface and messages are currently in Spanish.
+
+## Building from source
+
+See [docs/BUILDING.md](docs/BUILDING.md). In short:
+
+```sh
+cargo test                                            # all platforms
+cargo build --release --target x86_64-pc-windows-gnu  # Windows binaries
+sudo boot/construir_arranque.sh shredos.img out/      # boot package from the official ShredOS image
+instalador/construir_instalador.sh <exe dir> out/     # installer (NSIS)
+```
+
+## Repository layout
+
+| Path | Contents |
+|---|---|
+| `crates/core` | Templates, Secure Boot analysis, machine check, PDF report, boot plan, Windows operations (PowerShell) |
+| `crates/cli` | Command line |
+| `crates/gui` | Slint interface |
+| `boot/` | Script that builds the signed boot package from ShredOS and Debian, and the ShredOS start-up scripts |
+| `instalador/` | NSIS installer |
+| `docs/` | Architecture, building and testing |
+| `licenses/` | Licenses of bundled third-party components |
+
+## License
+
+CoreData Wipe is free software, licensed under the [GNU General Public License v3.0 or later](LICENSE).
+
+The installer also distributes third-party software under its own licenses, among them ShredOS and nwipe (GPL-2.0), GRUB (GPL-3.0), Linux (GPL-2.0), shim (BSD) and Slint (GPL-3.0). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for the full list, the exact versions and where to get their source code.
+
+CoreData Wipe is not affiliated with or endorsed by the ShredOS, nwipe, Debian or Microsoft projects. All trademarks belong to their owners.
+
+## Disclaimer
+
+This software is provided "as is", without warranty of any kind (see sections 15 and 16 of the license). You are responsible for having authorization to erase a machine and for checking that it is the right one. Overwriting is the method nwipe uses. Whether it is enough for a given standard or regulation (NIST SP 800-88 or others) depends on the media and on your own policy.
+
+## Contributing and security
+
+- Contributions are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md).
+- Please follow the [Code of Conduct](CODE_OF_CONDUCT.md).
+- Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md), never in a public issue.
+
+## Acknowledgments
+
+CoreData Wipe exists thanks to:
+
+- the [nwipe](https://github.com/martijnvanbrummelen/nwipe) and [ShredOS](https://github.com/PartialVolume/shredos.x86_64) projects, which do the actual erasure;
+- the Debian Secure Boot team, whose signed shim, GRUB and kernel make the boot chain possible;
+- [Slint](https://slint.dev) for the user interface.

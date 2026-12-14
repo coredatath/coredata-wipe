@@ -1,0 +1,90 @@
+name: build
+
+permissions:
+  contents: read
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+env:
+  CARGO_TERM_COLOR: always
+  SHREDOS_URL: https://github.com/PartialVolume/shredos.x86_64/releases/download/v2025.11_32_x86-64_0.43.1/shredos-2025.11_32_x86-64_v0.43.1_20261010.img
+  SHREDOS_SHA256: c856cfb91ebd525e23caffc284d84764e9d9b5427ee1925783773642e3d50ae4
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo test
+
+  windows:
+    needs: pruebas
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo test
+      - run: cargo build --release --workspace
+      # Prueba de humo en un Windows real (sin modificar el sistema):
+      - name: Diagnóstico en el runner
+        shell: pwsh
+        run: |
+          ./target/release/coredata-wipe.exe --json diagnostico
+          if ($LASTEXITCODE -notin 0,2) { exit $LASTEXITCODE }
+          exit 0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coredata-wipe-windows
+          path: |
+            target/release/coredata-wipe.exe
+            target/release/CoreDataWipe.exe
+
+  paquete-arranque:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dependencias
+        run: sudo apt-get update && sudo apt-get install -y mtools zstd xz-utils kmod python3 binutils
+      - name: Descargar ShredOS
+        run: |
+          curl -fsSL -o shredos.img "$SHREDOS_URL"
+          echo "$SHREDOS_SHA256  shredos.img" | sha256sum -c -
+      - name: Construir paquete de arranque
+        run: |
+          cd boot
+          sudo ./construir_arranque.sh $GITHUB_WORKSPACE/shredos.img $GITHUB_WORKSPACE/paquete_arranque
+      - run: sudo chown -R "$USER" paquete_arranque
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paquete-arranque
+          path: paquete_arranque/
+
+  instalador:
+    needs: [windows, paquete-arranque]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y nsis
+      - uses: actions/download-artifact@v4
+        with:
+          name: coredata-wipe-windows
+          path: bin
+      - uses: actions/download-artifact@v4
+        with:
+          name: paquete-arranque
+          path: paquete_arranque
+      - run: ./instalador/construir_instalador.sh bin paquete_arranque
+      - uses: actions/upload-artifact@v4
+        with:
+          name: instalador
+          path: instalador/salida/*.exe

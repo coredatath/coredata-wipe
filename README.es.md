@@ -1,0 +1,142 @@
+# CoreData Wipe
+
+**Borrado seguro, remoto y desatendido de equipos Windows con [nwipe](https://github.com/martijnvanbrummelen/nwipe), sin apagar Secure Boot y sin memoria USB de arranque.**
+
+[Read in English](README.md)
+
+> [!CAUTION]
+> CoreData Wipe **destruye de forma permanente todos los datos de todos los discos internos** del equipo donde se ejecuta. Para eso existe. Lea las [salvaguardas](#salvaguardas) antes de usarlo y pruébelo primero en una máquina virtual.
+
+CoreData Wipe se ejecuta en el equipo Windows que se va a borrar: en persona, por soporte remoto o en silencio desde una herramienta RMM como Datto RMM. Funciona en cinco pasos:
+
+1. Revisa el equipo.
+2. Genera la hoja de vida del equipo en PDF.
+3. Copia un entorno de arranque firmado a una partición nueva de 512 MB.
+4. Programa un único arranque hacia ese entorno.
+5. Al reiniciar, [ShredOS](https://github.com/PartialVolume/shredos.x86_64) y nwipe borran todos los discos internos sin nadie frente al equipo, y dejan los certificados de borrado en una memoria USB.
+
+Lo creó [CoreData](https://coredata.pro) para retirar portátiles de alquiler en las sedes de sus clientes sin enviar un técnico.
+
+## Cómo funciona
+
+```
+Windows (CoreData Wipe)                      Siguiente arranque (una sola vez)
+─────────────────────────                    ───────────────────────────────────────────
+1. Revisión: llaves de Secure Boot,          Firmware UEFI
+   BitLocker, RAM, espacio, serial             └─ shimx64.efi   firmado por Microsoft (UEFI CA 2011 y 2023)
+2. Hoja de vida (PDF)                             └─ grubx64.efi   firmado por Debian
+3. Reduce C: en 528 MB y crea una                   └─ Linux 6.12  firmado por Debian (modo lockdown)
+   partición FAT32 oculta "CDWIPE"                       └─ espacio de usuario de ShredOS 0.43.1
+4. Copia los archivos de arranque a ella                     ├─ verificación del serial: apaga si no coincide
+   y a la partición de sistema EFI                           ├─ nwipe: método, rondas y verificación de la plantilla
+5. bcdedit: entrada de arranque de un uso                    └─ certificados y hoja de vida → memoria USB
+6. Suspende BitLocker por un reinicio
+```
+
+La cadena de arranque usa el shim, el GRUB y el kernel firmados de Debian. Por eso funciona en los equipos que confían en la CA de terceros de Microsoft, que son la gran mayoría, sin apagar Secure Boot.
+
+## Funciones
+
+- **Interfaz nativa de Windows** (Rust y [Slint](https://slint.dev)). Es un asistente de seis pasos: inicio, plantilla, revisión del equipo, orden de trabajo, confirmación y preparación.
+- **Línea de comandos silenciosa** para herramientas RMM, con salida JSON y códigos de salida documentados.
+- **Plantillas por cliente** (`.cdwipe`):
+  - organización, cliente, técnico y logo para los certificados;
+  - método de borrado, rondas y verificación;
+  - exportación e importación entre equipos, con firma HMAC opcional.
+- **Hoja de vida en PDF**: hardware, discos, salud de la batería, estado de Secure Boot y BitLocker, y el borrado programado. Se guarda en el equipo y también llega a la memoria USB junto con los certificados.
+- **Revisión de Secure Boot antes de cualquier cambio.** La aplicación lee la base `db` del firmware y predice si la cadena firmada arrancará. No continúa en equipos que no la arrancarían, como los equipos Secured-core.
+- **Reversible hasta el reinicio.** «Deshacer» quita la entrada de arranque y la partición, y devuelve el espacio a C:.
+
+## Salvaguardas
+
+- El serial se comprueba dos veces: al preparar el trabajo y otra vez dentro de ShredOS, contra el serial SMBIOS, antes de borrar. Si no coincide, el equipo se apaga sin borrar y el siguiente arranque vuelve a Windows. Los seriales genéricos ("To be filled by O.E.M.", vacíos o solo ceros) se rechazan.
+- El técnico debe escribir el serial y marcar una confirmación explícita.
+- Antes de escribir nada se revisan la compatibilidad con Secure Boot, el estado de BitLocker, la RAM (mínimo 4 GB) y el espacio libre.
+- La entrada de arranque es de un solo uso (`bootsequence`). Si el entorno de borrado no arranca, el siguiente reinicio vuelve a Windows.
+- Las memorias USB nunca se borran (`--nousb`).
+
+## Requisitos
+
+| | |
+|---|---|
+| Windows | Windows 10 u 11 de 64 bits, en modo UEFI, con disco de sistema GPT |
+| Secure Boot | Apagado, o activo con la Microsoft UEFI CA 2011 o 2023 en `db` |
+| Memoria | 4 GB o más (ShredOS corre completo en RAM) |
+| Disco | C: debe poder reducirse unos 600 MB |
+| Certificados | Una memoria USB en FAT32 o exFAT conectada durante el borrado |
+
+No se admiten: modo BIOS heredado, equipos Secured-core que no confían en la CA de terceros, Windows en ARM.
+
+## Estado del proyecto
+
+La versión 0.2 es una **versión de prueba**. Todavía no se ha usado en equipos de clientes.
+
+| Área | Estado |
+|---|---|
+| Cadena de arranque con Secure Boot (`db` solo 2011, solo 2023 y mixta) | Probada en QEMU/OVMF |
+| Borrado completo, certificados y hoja de vida en la USB | Probados en QEMU/OVMF |
+| Rechazo de firmware Secured-core | Probado en QEMU/OVMF |
+| Pasos en Windows (partición, `bcdedit`, BitLocker, deshacer) | **Aún sin probar en Windows real** |
+| Firmware de Dell, HP y Lenovo | Aún sin probar |
+| Firma de código | Pendiente |
+
+El plan de pruebas está en [docs/TESTING.md](docs/TESTING.md).
+
+## Instalación
+
+Descargue `CoreDataWipe-<versión>-setup.exe` desde [Releases](../../releases) y verifíquelo con `SHA256SUMS`. El instalador acepta `/S` para instalar en silencio.
+
+## Uso
+
+### Interfaz gráfica
+
+Abra **CoreData Wipe** desde el menú Inicio (pide permisos de administrador) y siga los pasos. Las plantillas se guardan en `%ProgramData%\CoreDataWipe\plantillas`. Las hojas de vida y el registro de actividad quedan en `%ProgramData%\CoreDataWipe\informes` y `registro.log`.
+
+### Línea de comandos (RMM)
+
+```powershell
+$cli = "C:\Program Files\CoreData Wipe\coredata-wipe.exe"
+
+& $cli --json diagnostico --serial PF1ABC23            # solo revisa, no cambia nada
+& $cli --json preparar --plantilla cliente.cdwipe `
+       --orden OT-2026-0001 --serial PF1ABC23 --si --reiniciar 60
+& $cli --json deshacer --si                            # cancela antes del reinicio
+```
+
+| Código de salida | Significado |
+|---|---|
+| 0 | Correcto |
+| 2 | Bloqueado por la revisión del equipo |
+| 3 | Plantilla, trabajo o paquete de arranque inválido |
+| 4 | Error del sistema |
+| 5 | Cancelado |
+
+## Compilar desde el código
+
+Vea [docs/BUILDING.md](docs/BUILDING.md).
+
+## Licencia
+
+CoreData Wipe es software libre, publicado bajo la [Licencia Pública General de GNU v3.0 o posterior](LICENSE).
+
+El instalador también distribuye software de terceros con sus propias licencias, entre ellos ShredOS y nwipe (GPL-2.0), GRUB (GPL-3.0), Linux (GPL-2.0), shim (BSD) y Slint (GPL-3.0). La lista completa, las versiones exactas y dónde obtener su código fuente están en [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+CoreData Wipe no está afiliado a los proyectos ShredOS, nwipe, Debian ni Microsoft, ni cuenta con su respaldo. Las marcas pertenecen a sus dueños.
+
+## Aviso
+
+Este software se entrega «tal cual», sin garantía de ningún tipo (secciones 15 y 16 de la licencia). Usted es responsable de tener autorización para borrar un equipo y de comprobar que es el correcto. El método de nwipe es la sobrescritura. Si basta para una norma o regulación concreta (NIST SP 800-88 u otras) depende del medio y de su propia política.
+
+## Contribuciones y seguridad
+
+- Las contribuciones son bienvenidas; vea [CONTRIBUTING.md](CONTRIBUTING.md).
+- Respete el [código de conducta](CODE_OF_CONDUCT.md).
+- Reporte las vulnerabilidades en privado, como indica [SECURITY.md](SECURITY.md), nunca en un issue público.
+
+## Agradecimientos
+
+CoreData Wipe existe gracias a:
+
+- los proyectos [nwipe](https://github.com/martijnvanbrummelen/nwipe) y [ShredOS](https://github.com/PartialVolume/shredos.x86_64), que hacen el borrado;
+- el equipo de Secure Boot de Debian, cuyo shim, GRUB y kernel firmados hacen posible la cadena de arranque;
+- [Slint](https://slint.dev), por la interfaz gráfica.

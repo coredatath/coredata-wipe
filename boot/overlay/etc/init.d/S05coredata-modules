@@ -1,0 +1,12 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2026 CoreData LLC
+# SPDX-License-Identifier: GPL-3.0-or-later
+# CoreData: carga los controladores firmados del kernel de Ubuntu según el hardware detectado
+for f in /sys/bus/pci/devices/*/modalias /sys/bus/usb/devices/*/modalias; do
+  [ -r "$f" ] && modprobe -q -a "$(cat "$f")" 2>/dev/null
+done
+modprobe -q -a nvme ahci xhci_pci usb_storage uas sd_mod vfat nls_cp437 nls_iso8859_1 exfat 2>/dev/null
+sleep 3
+for f in /sys/bus/usb/devices/*/modalias /sys/bus/scsi/devices/*/modalias; do
+  [ -r "$f" ] && modprobe -q -a "$(cat "$f")" 2>/dev/null
+done

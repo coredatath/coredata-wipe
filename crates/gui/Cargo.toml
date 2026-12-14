@@ -1,0 +1,26 @@
+[package]
+name = "coredata-wipe-gui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+rust-version.workspace = true
+description = "CoreData Wipe: interfaz gráfica"
+
+[[bin]]
+name = "CoreDataWipe"
+path = "src/main.rs"
+
+[dependencies]
+coredata-wipe-core = { path = "../core" }
+slint = { version = "1.19", default-features = false, features = ["std", "backend-winit", "renderer-software", "compat-1-2", "accessibility"] }
+rfd = { version = "0.18", default-features = false, features = ["xdg-portal"] }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+chrono = { workspace = true }
+serde_json = { workspace = true }
+
+[build-dependencies]
+slint-build = "1.19"
+embed-resource = "3"

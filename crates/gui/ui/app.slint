@@ -1,0 +1,1287 @@
+// SPDX-FileCopyrightText: 2026 CoreData LLC
+// SPDX-License-Identifier: GPL-3.0-or-later
+// CoreData Wipe — interfaz gráfica (Slint, estilo Fluent).
+import { Button, LineEdit, TextEdit, ComboBox, SpinBox, CheckBox, ScrollView, Spinner, AboutSlint, Palette } from "std-widgets.slint";
+
+export struct PlantillaItem {
+    nombre: string,
+    detalle: string,
+}
+
+export struct Dato {
+    etiqueta: string,
+    valor: string,
+}
+
+export struct ProblemaItem {
+    bloqueo: bool,
+    mensaje: string,
+}
+
+export struct LineaRegistro {
+    texto: string,
+    tipo: int, // 0 paso, 1 correcto, 2 error
+}
+
+global Tema {
+    out property <color> azul: #0b2a4d;
+    out property <color> azul-claro: #1f5fa8;
+    out property <color> fondo: #f4f6f9;
+    out property <color> tarjeta: #ffffff;
+    out property <color> borde: #dde2e8;
+    out property <color> texto: #1b1f24;
+    out property <color> gris: #5d6673;
+    out property <color> rojo: #b3261e;
+    out property <color> rojo-fondo: #fdeceb;
+    out property <color> ambar: #8a5a00;
+    out property <color> ambar-fondo: #fff4dc;
+    out property <color> verde: #1b6e35;
+    out property <color> verde-fondo: #e6f4ea;
+}
+
+component Titulo inherits Text {
+    font-size: 22px;
+    font-weight: 600;
+    color: Tema.texto;
+}
+
+component Subtitulo inherits Text {
+    font-size: 13px;
+    color: Tema.gris;
+    wrap: word-wrap;
+}
+
+component Tarjeta inherits Rectangle {
+    horizontal-stretch: 1;
+    background: Tema.tarjeta;
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: Tema.borde;
+}
+
+component Encabezado inherits Text {
+    font-size: 14px;
+    font-weight: 600;
+    color: Tema.azul;
+}
+
+component Campo inherits VerticalLayout {
+    in property <string> etiqueta;
+    in property <string> ayuda;
+    spacing: 4px;
+    alignment: start;
+    horizontal-stretch: 1;
+    Text {
+        text: root.etiqueta;
+        font-size: 12px;
+        font-weight: 600;
+        color: Tema.gris;
+    }
+    @children
+    if root.ayuda != "": Text {
+        text: root.ayuda;
+        font-size: 11px;
+        color: Tema.gris;
+        wrap: word-wrap;
+    }
+}
+
+component Aviso inherits Rectangle {
+    in property <int> tipo; // 0 info, 1 correcto, 2 aviso, 3 error
+    in property <string> titulo;
+    in property <string> texto;
+    background: tipo == 1 ? Tema.verde-fondo : tipo == 2 ? Tema.ambar-fondo : tipo == 3 ? Tema.rojo-fondo : #eaf1fb;
+    border-radius: 8px;
+    HorizontalLayout {
+        padding: 12px;
+        spacing: 10px;
+        Rectangle {
+            width: 4px;
+            border-radius: 2px;
+            background: tipo == 1 ? Tema.verde : tipo == 2 ? Tema.ambar : tipo == 3 ? Tema.rojo : Tema.azul-claro;
+        }
+        VerticalLayout {
+            spacing: 3px;
+            if root.titulo != "": Text {
+                text: root.titulo;
+                font-weight: 700;
+                font-size: 13px;
+                color: tipo == 1 ? Tema.verde : tipo == 2 ? Tema.ambar : tipo == 3 ? Tema.rojo : Tema.azul;
+                wrap: word-wrap;
+            }
+            if root.texto != "": Text {
+                text: root.texto;
+                font-size: 12px;
+                color: Tema.texto;
+                wrap: word-wrap;
+            }
+            @children
+        }
+    }
+}
+
+component BotonPeligro inherits Rectangle {
+    in property <string> texto;
+    in property <bool> habilitado: true;
+    callback pulsado();
+    height: 36px;
+    min-width: 180px;
+    border-radius: 5px;
+    background: !habilitado ? #d9b5b2 : toque.pressed ? #8c1d17 : toque.has-hover ? #9e2019 : Tema.rojo;
+    Text {
+        text: root.texto;
+        color: white;
+        font-weight: 600;
+        font-size: 13px;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    toque := TouchArea {
+        enabled: root.habilitado;
+        mouse-cursor: root.habilitado ? pointer : default;
+        clicked => {
+            root.pulsado();
+        }
+    }
+}
+
+component PasoLateral inherits Rectangle {
+    in property <int> numero;
+    in property <string> texto;
+    in property <bool> actual;
+    in property <bool> hecho;
+    in property <bool> habilitado;
+    callback pulsado();
+    height: 40px;
+    border-radius: 6px;
+    background: actual ? #ffffff26 : toque.has-hover && habilitado ? #ffffff14 : transparent;
+    HorizontalLayout {
+        padding-left: 12px;
+        spacing: 10px;
+        alignment: start;
+        Rectangle {
+            y: (parent.height - self.height) / 2;
+            width: 22px;
+            height: 22px;
+            border-radius: 11px;
+            background: root.actual ? #ffffff : root.hecho ? #7fb2ea : #ffffff33;
+            Text {
+                text: root.hecho && !root.actual ? "✓" : root.numero;
+                font-size: 11px;
+                font-weight: 700;
+                color: root.actual ? Tema.azul : #ffffff;
+            }
+        }
+        Text {
+            text: root.texto;
+            vertical-alignment: center;
+            font-size: 13px;
+            font-weight: root.actual ? 700 : 400;
+            color: root.habilitado ? #ffffff : #ffffff73;
+        }
+    }
+    toque := TouchArea {
+        enabled: root.habilitado;
+        clicked => {
+            root.pulsado();
+        }
+    }
+}
+
+component FilaDato inherits HorizontalLayout {
+    in property <string> etiqueta;
+    in property <string> valor;
+    spacing: 10px;
+    Text {
+        width: 140px;
+        text: root.etiqueta;
+        font-size: 12px;
+        color: Tema.gris;
+    }
+    Text {
+        text: root.valor == "" ? "—" : root.valor;
+        font-size: 12px;
+        color: Tema.texto;
+        wrap: word-wrap;
+        horizontal-stretch: 1;
+    }
+}
+
+component Pie inherits HorizontalLayout {
+    spacing: 10px;
+    alignment: end;
+    @children
+}
+
+export component AppWindow inherits Window {
+    title: "CoreData Wipe";
+    icon: @image-url("icono.png");
+    preferred-width: 1060px;
+    preferred-height: 740px;
+    min-width: 940px;
+    min-height: 640px;
+    background: Tema.fondo;
+    default-font-size: 13px;
+
+    // Navegación
+    in-out property <int> pagina: 0;
+    in-out property <int> paso-maximo: 1;
+    in property <string> version;
+    in property <bool> modo-demo;
+    in property <string> mensaje;
+    in property <bool> mensaje-error;
+    in-out property <bool> mostrar-acerca: false;
+
+    // Inicio
+    in property <string> paquete-estado;
+    in property <bool> paquete-ok;
+    in property <bool> hay-pendiente;
+    in property <string> pendiente-texto;
+
+    // Plantillas
+    in property <[PlantillaItem]> plantillas;
+    in-out property <int> plantilla-sel: -1;
+    in-out property <bool> editando: false;
+    in property <bool> editando-nueva;
+    in property <[string]> metodos;
+    in property <[string]> verificaciones;
+    in-out property <string> f-nombre;
+    in-out property <string> f-org-nombre;
+    in-out property <string> f-org-direccion;
+    in-out property <string> f-org-contacto;
+    in-out property <string> f-org-telefono;
+    in-out property <string> f-cli-nombre;
+    in-out property <string> f-cli-direccion;
+    in-out property <string> f-cli-contacto;
+    in-out property <string> f-cli-telefono;
+    in-out property <string> f-tecnico;
+    in-out property <int> f-metodo;
+    in-out property <int> f-rondas: 1;
+    in-out property <int> f-verificacion: 1;
+    in-out property <bool> f-blanqueo: true;
+    in-out property <bool> f-mostrar-serial: true;
+    in property <bool> f-tiene-logo;
+    in property <image> f-logo;
+
+    // Equipo
+    in property <bool> diagnosticando;
+    in property <bool> diagnostico-listo;
+    in property <bool> apto;
+    in property <string> veredicto;
+    in property <[Dato]> datos-equipo;
+    in property <[Dato]> datos-seguridad;
+    in property <[Dato]> discos;
+    in property <[ProblemaItem]> problemas;
+
+    // Trabajo
+    in-out property <string> t-orden;
+    in-out property <string> t-serial;
+    in-out property <string> t-etiqueta;
+    in-out property <string> t-destino;
+    in-out property <string> t-observaciones;
+    in property <string> serial-detectado;
+    in property <string> informe-ruta;
+
+    // Confirmar
+    in property <[Dato]> resumen;
+    in-out property <string> c-serial;
+    in-out property <bool> c-acepto;
+    in-out property <int> c-reinicio: 0;
+    in property <bool> c-serial-coincide;
+
+    // Ejecución
+    in property <[LineaRegistro]> registro;
+    in property <int> ejecucion-estado; // 0 corriendo, 1 listo, 2 error, 3 deshecho
+    in property <string> ejecucion-titulo;
+    in property <string> ejecucion-texto;
+    in property <bool> reinicio-pendiente;
+
+    callback ir(int);
+    callback nueva-plantilla();
+    callback editar-plantilla();
+    callback duplicar-plantilla();
+    callback guardar-plantilla();
+    callback cancelar-edicion();
+    callback importar-plantilla();
+    callback exportar-plantilla();
+    callback eliminar-plantilla();
+    callback cargar-logo();
+    callback quitar-logo();
+    callback diagnosticar();
+    callback generar-informe();
+    callback abrir-informe();
+    callback abrir-carpeta-informes();
+    callback serial-confirmacion-editado(string);
+    callback preparar();
+    callback reiniciar-ahora();
+    callback cancelar-reinicio();
+    callback deshacer();
+
+    HorizontalLayout {
+        // Barra lateral
+        Rectangle {
+            width: 236px;
+            background: Tema.azul;
+            VerticalLayout {
+                padding: 16px;
+                padding-top: 22px;
+                spacing: 4px;
+                HorizontalLayout {
+                    spacing: 10px;
+                    padding-bottom: 18px;
+                    Image {
+                        source: @image-url("icono.png");
+                        width: 34px;
+                        height: 34px;
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        Text {
+                            text: "CoreData Wipe";
+                            color: white;
+                            font-size: 17px;
+                            font-weight: 700;
+                        }
+                        Text {
+                            text: "Borrado seguro remoto";
+                            color: #ffffffb3;
+                            font-size: 11px;
+                        }
+                    }
+                }
+                for p[i] in ["Inicio", "Plantilla", "Equipo", "Trabajo", "Confirmar", "Preparación"]: PasoLateral {
+                    numero: i + 1;
+                    texto: p;
+                    actual: root.pagina == i;
+                    hecho: i < root.paso-maximo && root.pagina != i;
+                    habilitado: i <= root.paso-maximo && root.pagina != 5;
+                    pulsado => {
+                        root.ir(i);
+                    }
+                }
+                Rectangle { }
+                if root.modo-demo: Rectangle {
+                    height: 50px;
+                    border-radius: 6px;
+                    background: #ffb02033;
+                    Text {
+                        text: "Modo demostración:\nno se modifica el equipo";
+                        color: #ffd58a;
+                        font-size: 11px;
+                        horizontal-alignment: center;
+                    }
+                }
+                Text {
+                    text: "Versión " + root.version + " · CoreData LLC";
+                    color: #ffffff8c;
+                    font-size: 11px;
+                }
+                Text {
+                    text: "Acerca de y licencias";
+                    color: #9cc6f5;
+                    font-size: 11px;
+                    TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => {
+                            root.mostrar-acerca = true;
+                        }
+                    }
+                }
+            }
+        }
+
+        // Contenido
+        VerticalLayout {
+            horizontal-stretch: 1;
+            Rectangle {
+                vertical-stretch: 1;
+
+                // 0. Inicio
+                if root.pagina == 0: VerticalLayout {
+                    padding: 32px;
+                    spacing: 16px;
+                    Titulo {
+                        text: "Borrado seguro de equipos";
+                    }
+                    Subtitulo {
+                        text: "Prepara este equipo para borrar todos sus discos internos con nwipe sin memoria USB de arranque. Al reiniciar se inicia el sistema de borrado con Secure Boot activo, se verifica el serial y, al terminar, los certificados quedan en la memoria USB conectada.";
+                    }
+                    if root.hay-pendiente: Aviso {
+                        tipo: 2;
+                        titulo: "Este equipo ya tiene un borrado preparado";
+                        texto: root.pendiente-texto;
+                        HorizontalLayout {
+                            spacing: 10px;
+                            padding-top: 6px;
+                            alignment: start;
+                            Button {
+                                text: "Reiniciar ahora y borrar";
+                                clicked => {
+                                    root.reiniciar-ahora();
+                                }
+                            }
+                            Button {
+                                text: "Deshacer la preparación";
+                                clicked => {
+                                    root.deshacer();
+                                }
+                            }
+                        }
+                    }
+                    Tarjeta {
+                        VerticalLayout {
+                            padding: 18px;
+                            spacing: 10px;
+                            Encabezado {
+                                text: "Cómo funciona";
+                            }
+                            for linea in [
+                                "1. Elija o cree la plantilla del cliente: datos del certificado, logo y método de borrado.",
+                                "2. Revise el equipo: Secure Boot, BitLocker, RAM, espacio en disco y serial.",
+                                "3. Registre la orden de trabajo y descargue la hoja de vida en PDF.",
+                                "4. Confirme escribiendo el serial. La aplicación crea una partición de 512 MB y programa un único arranque.",
+                                "5. Al reiniciar se borran todos los discos internos. Conecte una memoria USB para recibir los certificados.",
+                            ]: Text {
+                                text: linea;
+                                wrap: word-wrap;
+                                color: Tema.texto;
+                            }
+                        }
+                    }
+                    Aviso {
+                        tipo: root.paquete-ok ? 1 : 3;
+                        titulo: root.paquete-ok ? "Sistema de borrado listo" : "Falta el sistema de borrado";
+                        texto: root.paquete-estado;
+                    }
+                    Rectangle { }
+                    Pie {
+                        Button {
+                            text: "Abrir carpeta de informes";
+                            clicked => {
+                                root.abrir-carpeta-informes();
+                            }
+                        }
+                        Button {
+                            text: "Empezar";
+                            primary: true;
+                            enabled: root.paquete-ok;
+                            clicked => {
+                                root.ir(1);
+                            }
+                        }
+                    }
+                }
+
+                // 1. Plantilla: lista
+                if root.pagina == 1 && !root.editando: VerticalLayout {
+                    padding: 32px;
+                    spacing: 14px;
+                    Titulo {
+                        text: "Plantilla del cliente";
+                    }
+                    Subtitulo {
+                        text: "La plantilla define los datos del certificado y el método de borrado. Se guarda en este equipo y se puede exportar como archivo .cdwipe para usarla en otros.";
+                    }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        alignment: start;
+                        Button {
+                            text: "Nueva";
+                            clicked => {
+                                root.nueva-plantilla();
+                            }
+                        }
+                        Button {
+                            text: "Editar";
+                            enabled: root.plantilla-sel >= 0;
+                            clicked => {
+                                root.editar-plantilla();
+                            }
+                        }
+                        Button {
+                            text: "Duplicar";
+                            enabled: root.plantilla-sel >= 0;
+                            clicked => {
+                                root.duplicar-plantilla();
+                            }
+                        }
+                        Button {
+                            text: "Importar…";
+                            clicked => {
+                                root.importar-plantilla();
+                            }
+                        }
+                        Button {
+                            text: "Exportar…";
+                            enabled: root.plantilla-sel >= 0;
+                            clicked => {
+                                root.exportar-plantilla();
+                            }
+                        }
+                        Button {
+                            text: "Eliminar";
+                            enabled: root.plantilla-sel >= 0;
+                            clicked => {
+                                root.eliminar-plantilla();
+                            }
+                        }
+                    }
+                    Tarjeta {
+                        vertical-stretch: 1;
+                        if root.plantillas.length == 0: Text {
+                            text: "Todavía no hay plantillas. Cree una con «Nueva» o importe un archivo .cdwipe.";
+                            color: Tema.gris;
+                            wrap: word-wrap;
+                            horizontal-alignment: center;
+                        }
+                        ScrollView {
+                            VerticalLayout {
+                                padding: 8px;
+                                spacing: 6px;
+                                alignment: start;
+                                for p[i] in root.plantillas: Rectangle {
+                                    height: 56px;
+                                    border-radius: 6px;
+                                    background: root.plantilla-sel == i ? #e3edf9 : fila.has-hover ? #f2f5f9 : transparent;
+                                    border-width: root.plantilla-sel == i ? 1px : 0px;
+                                    border-color: Tema.azul-claro;
+                                    VerticalLayout {
+                                        padding-left: 14px;
+                                        alignment: center;
+                                        spacing: 2px;
+                                        Text {
+                                            text: p.nombre;
+                                            font-weight: 600;
+                                            color: Tema.texto;
+                                        }
+                                        Text {
+                                            text: p.detalle;
+                                            font-size: 12px;
+                                            color: Tema.gris;
+                                        }
+                                    }
+                                    fila := TouchArea {
+                                        clicked => {
+                                            root.plantilla-sel = i;
+                                        }
+                                        double-clicked => {
+                                            root.plantilla-sel = i;
+                                            root.editar-plantilla();
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Pie {
+                        Button {
+                            text: "Atrás";
+                            clicked => {
+                                root.ir(0);
+                            }
+                        }
+                        Button {
+                            text: "Usar esta plantilla";
+                            primary: true;
+                            enabled: root.plantilla-sel >= 0;
+                            clicked => {
+                                root.ir(2);
+                            }
+                        }
+                    }
+                }
+
+                // 1. Plantilla: editor
+                if root.pagina == 1 && root.editando: VerticalLayout {
+                    padding: 32px;
+                    padding-bottom: 20px;
+                    spacing: 14px;
+                    Titulo {
+                        text: root.editando-nueva ? "Nueva plantilla" : "Editar plantilla";
+                    }
+                    ScrollView {
+                        vertical-stretch: 1;
+                        VerticalLayout {
+                            padding-right: 16px;
+                            spacing: 14px;
+                            Tarjeta {
+                                VerticalLayout {
+                                    padding: 16px;
+                                    spacing: 10px;
+                                    Encabezado {
+                                        text: "Plantilla";
+                                    }
+                                    Campo {
+                                        etiqueta: "Nombre de la plantilla";
+                                        LineEdit {
+                                            text <=> root.f-nombre;
+                                            placeholder-text: "Ejemplo: Alquileres ACME - estándar";
+                                        }
+                                    }
+                                }
+                            }
+                            HorizontalLayout {
+                                spacing: 14px;
+                                Tarjeta {
+                                    preferred-width: 1px;
+                                    VerticalLayout {
+                                        padding: 16px;
+                                        spacing: 10px;
+                                        Encabezado {
+                                            text: "Prestador del servicio";
+                                        }
+                                        Campo {
+                                            etiqueta: "Empresa";
+                                            LineEdit {
+                                                text <=> root.f-org-nombre;
+                                            }
+                                        }
+                                        Campo {
+                                            etiqueta: "Dirección o sitio web";
+                                            LineEdit {
+                                                text <=> root.f-org-direccion;
+                                            }
+                                        }
+                                        Campo {
+                                            etiqueta: "Persona de contacto";
+                                            LineEdit {
+                                                text <=> root.f-org-contacto;
+                                            }
+                                        }
+                                        Campo {
+                                            etiqueta: "Teléfono o correo";
+                                            LineEdit {
+                                                text <=> root.f-org-telefono;
+                                            }
+                                        }
+                                    }
+                                }
+                                Tarjeta {
+                                    preferred-width: 1px;
+                                    VerticalLayout {
+                                        padding: 16px;
+                                        spacing: 10px;
+                                        Encabezado {
+                                            text: "Cliente";
+                                        }
+                                        Campo {
+                                            etiqueta: "Empresa cliente";
+                                            LineEdit {
+                                                text <=> root.f-cli-nombre;
+                                            }
+                                        }
+                                        Campo {
+                                            etiqueta: "Dirección";
+                                            LineEdit {
+                                                text <=> root.f-cli-direccion;
+                                            }
+                                        }
+                                        Campo {
+                                            etiqueta: "Persona de contacto";
+                                            LineEdit {
+                                                text <=> root.f-cli-contacto;
+                                            }
+                                        }
+                                        Campo {
+                                            etiqueta: "Teléfono o correo";
+                                            LineEdit {
+                                                text <=> root.f-cli-telefono;
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            HorizontalLayout {
+                                spacing: 14px;
+                                Tarjeta {
+                                    preferred-width: 1px;
+                                    VerticalLayout {
+                                        padding: 16px;
+                                        spacing: 10px;
+                                        Encabezado {
+                                            text: "Borrado";
+                                        }
+                                        Campo {
+                                            etiqueta: "Método";
+                                            ComboBox {
+                                                model: root.metodos;
+                                                current-index <=> root.f-metodo;
+                                            }
+                                        }
+                                        HorizontalLayout {
+                                            spacing: 10px;
+                                            Campo {
+                                                etiqueta: "Rondas";
+                                                SpinBox {
+                                                    minimum: 1;
+                                                    maximum: 35;
+                                                    value <=> root.f-rondas;
+                                                }
+                                            }
+                                            Campo {
+                                                etiqueta: "Verificación";
+                                                horizontal-stretch: 2;
+                                                ComboBox {
+                                                    model: root.verificaciones;
+                                                    current-index <=> root.f-verificacion;
+                                                }
+                                            }
+                                        }
+                                        CheckBox {
+                                            text: "Pasada final en ceros";
+                                            checked <=> root.f-blanqueo;
+                                        }
+                                        Campo {
+                                            etiqueta: "Técnico u operador (aparece en el certificado)";
+                                            LineEdit {
+                                                text <=> root.f-tecnico;
+                                            }
+                                        }
+                                    }
+                                }
+                                Tarjeta {
+                                    preferred-width: 1px;
+                                    VerticalLayout {
+                                        padding: 16px;
+                                        spacing: 10px;
+                                        Encabezado {
+                                            text: "Certificado";
+                                        }
+                                        CheckBox {
+                                            text: "Mostrar el serial del equipo";
+                                            checked <=> root.f-mostrar-serial;
+                                        }
+                                        Text {
+                                            text: "Logo (aparece en el certificado y en la hoja de vida)";
+                                            font-size: 12px;
+                                            font-weight: 600;
+                                            color: Tema.gris;
+                                        }
+                                        HorizontalLayout {
+                                            spacing: 12px;
+                                            alignment: start;
+                                            Rectangle {
+                                                width: 84px;
+                                                height: 84px;
+                                                border-radius: 6px;
+                                                border-width: 1px;
+                                                border-color: Tema.borde;
+                                                background: #fafbfc;
+                                                if root.f-tiene-logo: Image {
+                                                    source: root.f-logo;
+                                                    width: 78px;
+                                                    height: 78px;
+                                                    image-fit: contain;
+                                                }
+                                                if !root.f-tiene-logo: Text {
+                                                    text: "Sin logo";
+                                                    color: Tema.gris;
+                                                    font-size: 11px;
+                                                }
+                                            }
+                                            VerticalLayout {
+                                                spacing: 8px;
+                                                alignment: start;
+                                                Button {
+                                                    text: "Cargar logo…";
+                                                    clicked => {
+                                                        root.cargar-logo();
+                                                    }
+                                                }
+                                                Button {
+                                                    text: "Quitar";
+                                                    enabled: root.f-tiene-logo;
+                                                    clicked => {
+                                                        root.quitar-logo();
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        Text {
+                                            text: "PNG o JPEG. Se ajusta a un cuadrado de 512 px.";
+                                            font-size: 11px;
+                                            color: Tema.gris;
+                                            wrap: word-wrap;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Pie {
+                        Button {
+                            text: "Cancelar";
+                            clicked => {
+                                root.cancelar-edicion();
+                            }
+                        }
+                        Button {
+                            text: "Guardar plantilla";
+                            primary: true;
+                            clicked => {
+                                root.guardar-plantilla();
+                            }
+                        }
+                    }
+                }
+
+                // 2. Equipo
+                if root.pagina == 2: VerticalLayout {
+                    padding: 32px;
+                    spacing: 14px;
+                    HorizontalLayout {
+                        Titulo {
+                            text: "Revisión del equipo";
+                            horizontal-stretch: 1;
+                        }
+                        Button {
+                            text: "Volver a revisar";
+                            enabled: !root.diagnosticando;
+                            clicked => {
+                                root.diagnosticar();
+                            }
+                        }
+                    }
+                    if root.diagnosticando: HorizontalLayout {
+                        spacing: 12px;
+                        alignment: start;
+                        Spinner {
+                            indeterminate: true;
+                            width: 24px;
+                            height: 24px;
+                        }
+                        Text {
+                            text: "Revisando Secure Boot, BitLocker, discos y espacio libre…";
+                            vertical-alignment: center;
+                            color: Tema.gris;
+                        }
+                    }
+                    if root.diagnostico-listo && !root.diagnosticando: ScrollView {
+                        vertical-stretch: 1;
+                        VerticalLayout {
+                            padding-right: 16px;
+                            spacing: 12px;
+                            Aviso {
+                                tipo: root.apto ? 1 : 3;
+                                titulo: root.apto ? "Apto para el borrado" : "No apto: corrija los bloqueos";
+                                texto: root.veredicto;
+                            }
+                            for pr in root.problemas: Aviso {
+                                tipo: pr.bloqueo ? 3 : 2;
+                                titulo: pr.bloqueo ? "Bloqueo" : "Aviso";
+                                texto: pr.mensaje;
+                            }
+                            HorizontalLayout {
+                                spacing: 12px;
+                                Tarjeta {
+                                    preferred-width: 1px;
+                                    VerticalLayout {
+                                        padding: 16px;
+                                        spacing: 6px;
+                                        alignment: start;
+                                        Encabezado {
+                                            text: "Equipo";
+                                        }
+                                        for d in root.datos-equipo: FilaDato {
+                                            etiqueta: d.etiqueta;
+                                            valor: d.valor;
+                                        }
+                                    }
+                                }
+                                Tarjeta {
+                                    preferred-width: 1px;
+                                    VerticalLayout {
+                                        padding: 16px;
+                                        spacing: 6px;
+                                        alignment: start;
+                                        Encabezado {
+                                            text: "Arranque y cifrado";
+                                        }
+                                        for d in root.datos-seguridad: FilaDato {
+                                            etiqueta: d.etiqueta;
+                                            valor: d.valor;
+                                        }
+                                    }
+                                }
+                            }
+                            Tarjeta {
+                                VerticalLayout {
+                                    padding: 16px;
+                                    spacing: 6px;
+                                    Encabezado {
+                                        text: "Discos que se borrarán";
+                                    }
+                                    for d in root.discos: FilaDato {
+                                        etiqueta: d.etiqueta;
+                                        valor: d.valor;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if !root.diagnostico-listo && !root.diagnosticando: Rectangle {
+                        vertical-stretch: 1;
+                    }
+                    Pie {
+                        Button {
+                            text: "Atrás";
+                            clicked => {
+                                root.ir(1);
+                            }
+                        }
+                        Button {
+                            text: "Continuar";
+                            primary: true;
+                            enabled: root.diagnostico-listo && root.apto && !root.diagnosticando;
+                            clicked => {
+                                root.ir(3);
+                            }
+                        }
+                    }
+                }
+
+                // 3. Trabajo
+                if root.pagina == 3: VerticalLayout {
+                    padding: 32px;
+                    spacing: 14px;
+                    Titulo {
+                        text: "Orden de trabajo";
+                    }
+                    Subtitulo {
+                        text: "La orden de trabajo y el activo aparecen en la hoja de vida y en cada certificado de borrado.";
+                    }
+                    Tarjeta {
+                        VerticalLayout {
+                            padding: 18px;
+                            spacing: 12px;
+                            HorizontalLayout {
+                                spacing: 14px;
+                                Campo {
+                                    etiqueta: "Orden de trabajo *";
+                                    LineEdit {
+                                        text <=> root.t-orden;
+                                        placeholder-text: "OT-2026-0001";
+                                    }
+                                }
+                                Campo {
+                                    etiqueta: "Etiqueta de activo";
+                                    LineEdit {
+                                        text <=> root.t-etiqueta;
+                                        placeholder-text: "Opcional";
+                                    }
+                                }
+                            }
+                            HorizontalLayout {
+                                spacing: 14px;
+                                Campo {
+                                    etiqueta: "Serial del equipo *";
+                                    LineEdit {
+                                        text <=> root.t-serial;
+                                    }
+                                }
+                                Campo {
+                                    etiqueta: "Destino del equipo";
+                                    LineEdit {
+                                        text <=> root.t-destino;
+                                        placeholder-text: "Devolución, reventa, donación…";
+                                    }
+                                }
+                            }
+                            Text {
+                                text: "Serial detectado: " + root.serial-detectado + ". El sistema de borrado lo vuelve a comprobar antes de empezar y apaga el equipo sin borrar si no coincide.";
+                                font-size: 11px;
+                                color: Tema.gris;
+                                wrap: word-wrap;
+                            }
+                            Campo {
+                                etiqueta: "Observaciones";
+                                TextEdit {
+                                    text <=> root.t-observaciones;
+                                    height: 80px;
+                                    wrap: word-wrap;
+                                }
+                            }
+                        }
+                    }
+                    Tarjeta {
+                        HorizontalLayout {
+                            padding: 16px;
+                            spacing: 12px;
+                            VerticalLayout {
+                                horizontal-stretch: 1;
+                                spacing: 4px;
+                                Encabezado {
+                                    text: "Hoja de vida del equipo (PDF)";
+                                }
+                                Text {
+                                    text: root.informe-ruta == "" ? "Inventario, discos, batería, estado de Secure Boot y BitLocker y el borrado programado. Se guarda en este equipo y también sale en la memoria USB al terminar." : "Guardada en " + root.informe-ruta;
+                                    wrap: word-wrap;
+                                    font-size: 12px;
+                                    color: Tema.gris;
+                                }
+                            }
+                            VerticalLayout {
+                                alignment: center;
+                                spacing: 6px;
+                                Button {
+                                    text: "Generar PDF";
+                                    clicked => {
+                                        root.generar-informe();
+                                    }
+                                }
+                                if root.informe-ruta != "": Button {
+                                    text: "Abrir";
+                                    clicked => {
+                                        root.abrir-informe();
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Rectangle { }
+                    Pie {
+                        Button {
+                            text: "Atrás";
+                            clicked => {
+                                root.ir(2);
+                            }
+                        }
+                        Button {
+                            text: "Continuar";
+                            primary: true;
+                            enabled: root.t-orden != "" && root.t-serial != "";
+                            clicked => {
+                                root.ir(4);
+                            }
+                        }
+                    }
+                }
+
+                // 4. Confirmar
+                if root.pagina == 4: VerticalLayout {
+                    padding: 32px;
+                    spacing: 14px;
+                    Titulo {
+                        text: "Confirmar el borrado";
+                    }
+                    Tarjeta {
+                        VerticalLayout {
+                            padding: 16px;
+                            spacing: 6px;
+                            for d in root.resumen: FilaDato {
+                                etiqueta: d.etiqueta;
+                                valor: d.valor;
+                            }
+                        }
+                    }
+                    Aviso {
+                        tipo: 3;
+                        titulo: "El borrado es irreversible";
+                        texto: "Al reiniciar se borrarán TODOS los discos internos de este equipo, incluido Windows. Las memorias USB no se tocan. Conecte ahora la memoria USB donde quedarán los certificados (FAT32 o exFAT).";
+                    }
+                    Tarjeta {
+                        VerticalLayout {
+                            padding: 16px;
+                            spacing: 10px;
+                            Campo {
+                                etiqueta: "Escriba el serial del equipo (" + root.serial-detectado + ") para confirmar";
+                                LineEdit {
+                                    text <=> root.c-serial;
+                                    edited(t) => {
+                                        root.serial-confirmacion-editado(t);
+                                    }
+                                }
+                            }
+                            if root.c-serial != "" && !root.c-serial-coincide: Text {
+                                text: "El serial no coincide.";
+                                color: Tema.rojo;
+                                font-size: 12px;
+                            }
+                            CheckBox {
+                                text: "Entiendo que se borrarán de forma irreversible todos los discos internos";
+                                checked <=> root.c-acepto;
+                            }
+                            Campo {
+                                etiqueta: "Reinicio";
+                                ComboBox {
+                                    model: ["Reiniciar en 1 minuto", "Reiniciar en 5 minutos", "No reiniciar; lo haré después"];
+                                    current-index <=> root.c-reinicio;
+                                }
+                            }
+                        }
+                    }
+                    Rectangle { }
+                    Pie {
+                        Button {
+                            text: "Atrás";
+                            clicked => {
+                                root.ir(3);
+                            }
+                        }
+                        BotonPeligro {
+                            texto: "Preparar el borrado";
+                            habilitado: root.c-serial-coincide && root.c-acepto;
+                            pulsado => {
+                                root.preparar();
+                            }
+                        }
+                    }
+                }
+
+                // 5. Preparación
+                if root.pagina == 5: VerticalLayout {
+                    padding: 32px;
+                    spacing: 14px;
+                    Titulo {
+                        text: "Preparación";
+                    }
+                    if root.ejecucion-estado == 0: HorizontalLayout {
+                        spacing: 12px;
+                        alignment: start;
+                        Spinner {
+                            indeterminate: true;
+                            width: 24px;
+                            height: 24px;
+                        }
+                        Text {
+                            text: "Preparando el equipo. No lo apague ni cierre la aplicación.";
+                            vertical-alignment: center;
+                            color: Tema.gris;
+                        }
+                    }
+                    if root.ejecucion-estado != 0: Aviso {
+                        tipo: root.ejecucion-estado == 1 ? 1 : root.ejecucion-estado == 3 ? 0 : 3;
+                        titulo: root.ejecucion-titulo;
+                        texto: root.ejecucion-texto;
+                    }
+                    Tarjeta {
+                        vertical-stretch: 1;
+                        ScrollView {
+                            VerticalLayout {
+                                padding: 14px;
+                                spacing: 6px;
+                                alignment: start;
+                                for l in root.registro: HorizontalLayout {
+                                    spacing: 8px;
+                                    Text {
+                                        width: 16px;
+                                        text: l.tipo == 1 ? "✓" : l.tipo == 2 ? "✕" : "•";
+                                        color: l.tipo == 1 ? Tema.verde : l.tipo == 2 ? Tema.rojo : Tema.gris;
+                                        font-weight: 700;
+                                    }
+                                    Text {
+                                        text: l.texto;
+                                        wrap: word-wrap;
+                                        color: l.tipo == 2 ? Tema.rojo : Tema.texto;
+                                        horizontal-stretch: 1;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if root.ejecucion-estado == 1: Pie {
+                        Button {
+                            text: "Abrir hoja de vida";
+                            clicked => {
+                                root.abrir-informe();
+                            }
+                        }
+                        Button {
+                            text: "Deshacer la preparación";
+                            clicked => {
+                                root.deshacer();
+                            }
+                        }
+                        if root.reinicio-pendiente: Button {
+                            text: "Cancelar el reinicio";
+                            clicked => {
+                                root.cancelar-reinicio();
+                            }
+                        }
+                        Button {
+                            text: "Reiniciar ahora";
+                            primary: true;
+                            clicked => {
+                                root.reiniciar-ahora();
+                            }
+                        }
+                    }
+                    if root.ejecucion-estado == 2: Pie {
+                        Button {
+                            text: "Deshacer lo que se alcanzó a hacer";
+                            clicked => {
+                                root.deshacer();
+                            }
+                        }
+                        Button {
+                            text: "Volver";
+                            primary: true;
+                            clicked => {
+                                root.ir(4);
+                            }
+                        }
+                    }
+                    if root.ejecucion-estado == 3: Pie {
+                        Button {
+                            text: "Ir al inicio";
+                            primary: true;
+                            clicked => {
+                                root.ir(0);
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Barra de mensajes
+            if root.mensaje != "": Rectangle {
+                height: 34px;
+                background: root.mensaje-error ? Tema.rojo-fondo : #e8eef6;
+                Text {
+                    x: 32px;
+                    text: root.mensaje;
+                    color: root.mensaje-error ? Tema.rojo : Tema.azul;
+                    font-size: 12px;
+                    vertical-alignment: center;
+                }
+            }
+        }
+    }
+
+    // Acerca de
+    if root.mostrar-acerca: Rectangle {
+        background: #00000066;
+        TouchArea { }
+        Rectangle {
+            width: 560px;
+            height: 470px;
+            background: white;
+            border-radius: 10px;
+            VerticalLayout {
+                padding: 24px;
+                spacing: 10px;
+                Titulo {
+                    text: "CoreData Wipe " + root.version;
+                }
+                Text {
+                    wrap: word-wrap;
+                    color: Tema.texto;
+                    text: "© 2026 CoreData LLC · coredata.pro · c@coredata.pro\n\nSoftware libre bajo la licencia GNU GPL v3 o posterior, sin garantía de ningún tipo. El borrado lo realiza nwipe dentro de ShredOS (GPL v2), que arranca con el cargador shim firmado por Microsoft y GRUB y Linux firmados por Debian. Las licencias, los avisos de terceros y cómo obtener el código fuente están en la carpeta «Licencias» de la instalación.";
+                }
+                AboutSlint {
+                    height: 160px;
+                }
+                Rectangle { }
+                Pie {
+                    Button {
+                        text: "Cerrar";
+                        primary: true;
+                        clicked => {
+                            root.mostrar-acerca = false;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

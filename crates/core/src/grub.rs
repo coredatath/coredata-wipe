@@ -1,0 +1,80 @@
+// SPDX-FileCopyrightText: 2026 CoreData LLC
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! Genera las opciones de nwipe y el `grub.cfg` que lee el GRUB firmado de
+//! Debian desde `\EFI\debian\grub.cfg` en la partición EFI.
+
+use crate::job::{normalizar_serial, Trabajo};
+use crate::template::PerfilBorrado;
+
+/// Opciones fijas del modo automático.
+/// - `--autonuke --nogui`: borra sin intervención.
+/// - `--nousb`: nunca borra discos USB (protege la memoria de informes).
+/// - `--nowait`: genera los PDF y sale sin esperar una tecla.
+///
+/// Nunca se usa `--autopoweroff`: en modo USB, ShredOS apagaría aunque los PDF
+/// no se hayan guardado (verificado en `nwipe_launcher`).
+pub const OPCIONES_FIJAS: &str = "--autonuke --nogui --nousb --nowait";
+
+pub fn opciones_nwipe(b: &PerfilBorrado) -> String {
+    let mut o = format!(
+        "{OPCIONES_FIJAS} --method={} --rounds={} --verify={}",
+        b.metodo.nwipe(),
+        b.rondas,
+        b.verificacion.nwipe()
+    );
+    if !b.blanqueo_final {
+        o.push_str(" --noblank");
+    }
+    o
+}
+
+pub fn generar_grub_cfg(b: &PerfilBorrado, t: &Trabajo) -> String {
+    format!(
+        r#"# Generado por CoreData Wipe {version} para la orden {ot}
+set timeout=0
+set default=0
+search --no-floppy --file --set=root /boot/shredos.id
+menuentry "CoreData Wipe" {{
+    linux ($root)/boot/vmlinuz console=tty3 loglevel=3 coredata_serial={serial} nwipe_options="{opciones}"
+    initrd ($root)/boot/initrd.img
+}}
+"#,
+        version = crate::VERSION,
+        ot = t.orden_trabajo.trim().replace(['\n', '\r'], " "),
+        serial = normalizar_serial(&t.serial_esperado),
+        opciones = opciones_nwipe(b),
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::template::{Metodo, Verificacion};
+
+    #[test]
+    fn opciones_y_cfg() {
+        let b = PerfilBorrado {
+            metodo: Metodo::Dod,
+            rondas: 2,
+            verificacion: Verificacion::All,
+            blanqueo_final: false,
+        };
+        let o = opciones_nwipe(&b);
+        assert_eq!(
+            o,
+            "--autonuke --nogui --nousb --nowait --method=dod522022m --rounds=2 --verify=all --noblank"
+        );
+        assert!(!o.contains("autopoweroff"));
+        let t = Trabajo {
+            orden_trabajo: "OT-9".into(),
+            etiqueta_activo: None,
+            serial_esperado: "PF 0815".into(),
+            destino: None,
+            observaciones: None,
+        };
+        let cfg = generar_grub_cfg(&b, &t);
+        assert!(cfg.contains("coredata_serial=PF0815 nwipe_options=\"--autonuke"));
+        assert!(cfg.contains("search --no-floppy --file --set=root /boot/shredos.id"));
+        assert!(cfg.contains("initrd ($root)/boot/initrd.img"));
+    }
+}

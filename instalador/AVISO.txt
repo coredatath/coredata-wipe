@@ -1,0 +1,21 @@
+﻿CoreData Wipe
+Copyright (C) 2026 CoreData LLC · https://coredata.pro
+
+ADVERTENCIA: este programa prepara el equipo para BORRAR DE FORMA IRREVERSIBLE
+todos sus discos internos en el siguiente reinicio, después de que un técnico
+lo confirme. Úselo solo en equipos cuyo borrado esté autorizado.
+
+CoreData Wipe es software libre: puede redistribuirlo y modificarlo según los
+términos de la Licencia Pública General de GNU publicada por la Free Software
+Foundation, versión 3 o (a su elección) cualquier versión posterior.
+
+Se distribuye con la esperanza de que sea útil, pero SIN NINGUNA GARANTÍA, ni
+siquiera la garantía implícita de COMERCIABILIDAD o IDONEIDAD PARA UN PROPÓSITO
+PARTICULAR. Vea la licencia completa en Licencias\LICENSE.txt.
+
+El instalador incluye componentes de terceros con sus propias licencias
+(ShredOS y nwipe, shim, GRUB, Linux, Slint y bibliotecas de Rust). La lista,
+las versiones y cómo obtener su código fuente están en
+Licencias\THIRD_PARTY_NOTICES.md.
+
+Código fuente: https://github.com/coredatath/coredata-wipe
