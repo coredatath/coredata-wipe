@@ -39,7 +39,7 @@ pub fn nombre_archivo(orden: &str) -> String {
             }
         })
         .collect();
-    format!("informe_previo_{limpio}.pdf")
+    crate::tr!("informe_previo_{}.pdf", limpio)
 }
 
 // ---------------------------------------------------------------------------
@@ -385,9 +385,9 @@ fn gb(bytes: u64) -> String {
 
 fn si_no(v: Option<bool>) -> &'static str {
     match v {
-        Some(true) => "Sí",
+        Some(true) => crate::tr!("Sí"),
         Some(false) => "No",
-        None => "Desconocido",
+        None => crate::tr!("Desconocido"),
     }
 }
 
@@ -407,9 +407,12 @@ pub fn generar(d: &DatosInforme) -> Vec<u8> {
         })
     });
 
-    let mut l = Lienzo::nuevo(format!(
+    let mut l = Lienzo::nuevo(crate::tr!(
         "Hoja de vida del equipo · Orden {} · {} {} · S/N {}",
-        t.orden_trabajo, inv.fabricante, inv.modelo, inv.serial
+        t.orden_trabajo,
+        inv.fabricante,
+        inv.modelo,
+        inv.serial
     ));
 
     // Encabezado de la primera página
@@ -428,7 +431,7 @@ pub fn generar(d: &DatosInforme) -> Vec<u8> {
         17.0,
         Fuente::Negrita,
         AZUL,
-        "Hoja de vida del equipo",
+        crate::tr!("Hoja de vida del equipo"),
     );
     l.texto(
         x_titulo,
@@ -436,7 +439,7 @@ pub fn generar(d: &DatosInforme) -> Vec<u8> {
         10.0,
         Fuente::Normal,
         GRIS,
-        "Informe previo al borrado seguro de datos",
+        crate::tr!("Informe previo al borrado seguro de datos"),
     );
     l.texto(
         x_titulo,
@@ -450,20 +453,20 @@ pub fn generar(d: &DatosInforme) -> Vec<u8> {
 
     // Recuadro con lo esencial
     let esencial = [
-        ("Orden de trabajo", t.orden_trabajo.clone()),
+        (crate::tr!("Orden de trabajo"), t.orden_trabajo.clone()),
         (
-            "Activo",
+            crate::tr!("Activo"),
             t.etiqueta_activo.clone().unwrap_or_else(|| "—".into()),
         ),
         (
-            "Serial",
+            crate::tr!("Serial"),
             if t.serial_manual {
                 t.serial_esperado.clone()
             } else {
                 inv.serial.clone()
             },
         ),
-        ("Cliente", p.cliente.nombre.clone()),
+        (crate::tr!("Cliente"), p.cliente.nombre.clone()),
     ];
     l.rect(MARGEN, l.y - 42.0, UTIL, 42.0, FONDO);
     let ancho_col = UTIL / 4.0;
@@ -478,35 +481,35 @@ pub fn generar(d: &DatosInforme) -> Vec<u8> {
     }
     l.y -= 48.0;
 
-    l.seccion("Cliente y servicio");
-    l.fila("Cliente", &p.cliente.nombre);
-    l.fila("Dirección", &p.cliente.direccion);
+    l.seccion(crate::tr!("Cliente y servicio"));
+    l.fila(crate::tr!("Cliente"), &p.cliente.nombre);
+    l.fila(crate::tr!("Dirección"), &p.cliente.direccion);
     l.fila(
-        "Contacto",
+        crate::tr!("Contacto"),
         &format!("{} · {}", p.cliente.contacto, p.cliente.telefono),
     );
-    l.fila("Prestador del servicio", &p.organizacion.nombre);
+    l.fila(crate::tr!("Prestador del servicio"), &p.organizacion.nombre);
     l.fila(
-        "Contacto del prestador",
+        crate::tr!("Contacto del prestador"),
         &format!(
             "{} · {} · {}",
             p.organizacion.contacto, p.organizacion.telefono, p.organizacion.direccion
         ),
     );
-    l.fila("Técnico", &p.tecnico);
+    l.fila(crate::tr!("Técnico"), &p.tecnico);
     if let Some(dest) = &t.destino {
-        l.fila("Destino del equipo", dest);
+        l.fila(crate::tr!("Destino del equipo"), dest);
     }
 
-    l.seccion("Equipo");
+    l.seccion(crate::tr!("Equipo"));
     l.fila(
-        "Fabricante y modelo",
+        crate::tr!("Fabricante y modelo"),
         &format!("{} {}", inv.fabricante, inv.modelo),
     );
     l.fila(
-        "Número de serie",
+        crate::tr!("Número de serie"),
         &if t.serial_manual && !t.serial_esperado.trim().is_empty() {
-            format!(
+            crate::tr!(
                 "{} (escrito por el técnico; el firmware no lo reporta)",
                 t.serial_esperado.trim()
             )
@@ -515,13 +518,13 @@ pub fn generar(d: &DatosInforme) -> Vec<u8> {
         },
     );
     l.fila("UUID", &inv.uuid);
-    l.fila("Nombre en Windows", &inv.nombre_equipo);
-    l.fila("Procesador", &inv.cpu);
-    l.fila("Memoria RAM", &gb(inv.ram_bytes));
+    l.fila(crate::tr!("Nombre en Windows"), &inv.nombre_equipo);
+    l.fila(crate::tr!("Procesador"), &inv.cpu);
+    l.fila(crate::tr!("Memoria RAM"), &gb(inv.ram_bytes));
     l.fila("BIOS / UEFI", &inv.bios);
-    l.fila("Sistema operativo", &inv.windows);
+    l.fila(crate::tr!("Sistema operativo"), &inv.windows);
 
-    l.seccion("Almacenamiento");
+    l.seccion(crate::tr!("Almacenamiento"));
     let filas: Vec<Vec<String>> = inv
         .discos
         .iter()
@@ -537,24 +540,24 @@ pub fn generar(d: &DatosInforme) -> Vec<u8> {
         })
         .collect();
     if filas.is_empty() {
-        l.parrafo("No se detectaron discos.", 9.5, TEXTO);
+        l.parrafo(crate::tr!("No se detectaron discos."), 9.5, TEXTO);
     } else {
         l.tabla(
             &[
                 ("#", 24.0),
-                ("Modelo", 150.0),
-                ("Serial", 140.0),
-                ("Capacidad", 66.0),
-                ("Tipo", 70.0),
-                ("Estado", UTIL - 450.0),
+                (crate::tr!("Modelo"), 150.0),
+                (crate::tr!("Serial"), 140.0),
+                (crate::tr!("Capacidad"), 66.0),
+                (crate::tr!("Tipo"), 70.0),
+                (crate::tr!("Estado"), UTIL - 450.0),
             ],
             &filas,
         );
     }
     l.y -= 4.0;
     l.fila(
-        "Unidad C:",
-        &format!(
+        crate::tr!("Unidad C:"),
+        &crate::tr!(
             "{} en total, {} libres",
             gb(inv.c_tamano_bytes),
             gb(inv.c_libre_bytes)
@@ -562,33 +565,36 @@ pub fn generar(d: &DatosInforme) -> Vec<u8> {
     );
 
     if let Some(b) = &inv.bateria {
-        l.seccion("Batería");
+        l.seccion(crate::tr!("Batería"));
         l.fila(
-            "Carga actual",
+            crate::tr!("Carga actual"),
             &b.carga_pct.map(|c| format!("{c} %")).unwrap_or_default(),
         );
-        l.fila("Conectado a la corriente", si_no(b.conectado_ac));
+        l.fila(
+            crate::tr!("Conectado a la corriente"),
+            si_no(b.conectado_ac),
+        );
         let salud = match (b.capacidad_actual_mwh, b.capacidad_diseno_mwh) {
-            (Some(a), Some(dz)) if dz > 0 => format!(
-                "{:.0} % de la capacidad de diseño ({} de {} mWh)",
-                a as f64 * 100.0 / dz as f64,
+            (Some(a), Some(dz)) if dz > 0 => crate::tr!(
+                "{} % de la capacidad de diseño ({} de {} mWh)",
+                format!("{:.0}", a as f64 * 100.0 / dz as f64),
                 a,
                 dz
             ),
-            _ => "No disponible".into(),
+            _ => crate::tr!("No disponible").into(),
         };
-        l.fila("Salud", &salud);
+        l.fila(crate::tr!("Salud"), &salud);
     }
 
-    l.seccion("Seguridad del arranque");
+    l.seccion(crate::tr!("Seguridad del arranque"));
     l.fila("Firmware", &inv.firmware);
     l.fila("Secure Boot", si_no(inv.secure_boot));
     l.fila(
-        "Compatibilidad",
+        crate::tr!("Compatibilidad"),
         &d.diagnostico.compatibilidad.descripcion(),
     );
     let bl = match &inv.bitlocker {
-        Some(b) => format!(
+        Some(b) => crate::tr!(
             "Protección {}, volumen {}{}",
             b.proteccion,
             b.estado_volumen,
@@ -598,76 +604,86 @@ pub fn generar(d: &DatosInforme) -> Vec<u8> {
                 format!(", {}", b.metodo)
             }
         ),
-        None => "No disponible en esta edición de Windows".into(),
+        None => crate::tr!("No disponible en esta edición de Windows").into(),
     };
-    l.fila("BitLocker en C:", &bl);
+    l.fila(crate::tr!("BitLocker en C:"), &bl);
 
-    l.seccion("Borrado programado");
-    l.fila("Método", p.borrado.metodo.descripcion());
-    l.fila("Rondas", &p.borrado.rondas.to_string());
+    l.seccion(crate::tr!("Borrado programado"));
+    l.fila(crate::tr!("Método"), p.borrado.metodo.descripcion());
+    l.fila(crate::tr!("Rondas"), &p.borrado.rondas.to_string());
     l.fila(
-        "Verificación",
+        crate::tr!("Verificación"),
         match p.borrado.verificacion.nwipe() {
-            "off" => "Sin verificación",
-            "last" => "Verificación de la última pasada",
-            _ => "Verificación de todas las pasadas",
+            "off" => crate::tr!("Sin verificación"),
+            "last" => crate::tr!("Verificación de la última pasada"),
+            _ => crate::tr!("Verificación de todas las pasadas"),
         },
     );
     l.fila(
-        "Pasada final en ceros",
+        crate::tr!("Pasada final en ceros"),
         if p.borrado.blanqueo_final {
-            "Sí"
+            crate::tr!("Sí")
         } else {
             "No"
         },
     );
     l.fila(
-        "Alcance",
-        "Todos los discos internos del equipo. Las memorias USB no se borran.",
+        crate::tr!("Alcance"),
+        crate::tr!("Todos los discos internos del equipo. Las memorias USB no se borran."),
     );
-    l.fila("Opciones de nwipe", &grub::opciones_nwipe(&p.borrado));
+    l.fila(
+        crate::tr!("Opciones de nwipe"),
+        &grub::opciones_nwipe(&p.borrado),
+    );
     if let Some(v) = d.version_shredos {
-        l.fila("Sistema de borrado", &format!("ShredOS {v} (nwipe)"));
+        l.fila(
+            crate::tr!("Sistema de borrado"),
+            &format!("ShredOS {v} (nwipe)"),
+        );
     }
 
-    l.seccion("Diagnóstico previo");
+    l.seccion(crate::tr!("Diagnóstico previo"));
     let estado = if d.diagnostico.apto {
         (
             VERDE,
-            "APTO",
-            "El equipo cumple las condiciones para el borrado.",
+            crate::tr!("APTO"),
+            crate::tr!("El equipo cumple las condiciones para el borrado."),
         )
     } else {
         (
             ROJO,
-            "NO APTO",
-            "El equipo tiene bloqueos que impiden programar el borrado.",
+            crate::tr!("NO APTO"),
+            crate::tr!("El equipo tiene bloqueos que impiden programar el borrado."),
         )
     };
     l.punto(estado.0, estado.1, estado.2);
     for pr in &d.diagnostico.problemas {
         match pr.nivel {
-            Nivel::Bloqueo => l.punto(ROJO, "BLOQUEO", &pr.mensaje),
-            Nivel::Aviso => l.punto(AMBAR, "AVISO", &pr.mensaje),
+            Nivel::Bloqueo => l.punto(ROJO, crate::tr!("BLOQUEO"), &pr.mensaje),
+            Nivel::Aviso => l.punto(AMBAR, crate::tr!("AVISO"), &pr.mensaje),
         }
     }
 
     if let Some(obs) = t.observaciones.as_deref().filter(|o| !o.trim().is_empty()) {
-        l.seccion("Observaciones");
+        l.seccion(crate::tr!("Observaciones"));
         l.parrafo(obs, 9.5, TEXTO);
     }
 
-    l.seccion("Constancia");
+    l.seccion(crate::tr!("Constancia"));
     l.parrafo(
-        "Este documento registra el estado del equipo antes del borrado. Al terminar, el sistema \
-         de borrado emite un certificado por cada disco y un certificado del equipo con el mismo \
-         número de orden; esos certificados son la prueba del borrado.",
+        crate::tr!("Este documento registra el estado del equipo antes del borrado. Al terminar, el sistema de borrado emite un certificado por cada disco y un certificado del equipo con el mismo número de orden; esos certificados son la prueba del borrado."),
         9.0,
         GRIS,
     );
     l.espacio(60.0);
     l.y -= 44.0;
-    for (i, rotulo) in ["Técnico responsable", "Recibido por"].iter().enumerate() {
+    for (i, rotulo) in [
+        crate::tr!("Técnico responsable"),
+        crate::tr!("Recibido por"),
+    ]
+    .iter()
+    .enumerate()
+    {
         let x = MARGEN + i as f32 * (UTIL / 2.0 + 10.0);
         let w = UTIL / 2.0 - 10.0;
         l.linea(x, l.y, x + w, l.y, TEXTO, 0.6);
@@ -683,7 +699,7 @@ pub fn generar(d: &DatosInforme) -> Vec<u8> {
         p.organizacion.nombre
     );
     for (i, pagina) in l.paginas.iter_mut().enumerate() {
-        let der = format!("Página {} de {}", i + 1, total);
+        let der = crate::tr!("Página {} de {}", i + 1, total);
         let x_der = ANCHO - MARGEN - ancho_texto(&der, Fuente::Normal, 7.5);
         let _ = writeln!(
             pagina,
@@ -736,7 +752,7 @@ fn ensamblar(paginas: &[String], logo: Option<&Logo>, orden: &str) -> Vec<u8> {
     objetos.push(
         format!(
             "<< /Title {} /Producer {} >>",
-            cadena_pdf(&format!("Hoja de vida del equipo - {orden}")),
+            cadena_pdf(&crate::tr!("Hoja de vida del equipo - {}", orden)),
             cadena_pdf(&format!("CoreData Wipe {}", crate::VERSION))
         )
         .into_bytes(),

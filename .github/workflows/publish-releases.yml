@@ -1,0 +1,88 @@
+name: publish-releases
+
+# Se inicia a mano desde la pestaña Actions ("Run workflow").
+#
+# 1. Crea la etiqueta vX.Y.Z y la publicación de GitHub de cada versión que está
+#    en el historial como un commit "Release X.Y.Z: …", con sus notas de
+#    CHANGELOG.md (.github/scripts/publicar_versiones.sh). Las que ya existen
+#    no se tocan. Solo la más nueva queda como "latest".
+# 2. Compila la versión más nueva desde su etiqueta y le adjunta el instalador,
+#    SHA256SUMS y el código fuente de los componentes GPL, salvo que ya los tenga.
+#
+# Hace falta porque una publicación creada con el GITHUB_TOKEN no dispara
+# release.yml. Se puede volver a ejecutar sin riesgo después de cada versión.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-releases
+  cancel-in-progress: false
+
+jobs:
+  versiones:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      ultima: ${{ steps.publicar.outputs.ultima }}
+      ultima_sha: ${{ steps.publicar.outputs.ultima_sha }}
+      adjuntar: ${{ steps.revisar.outputs.adjuntar }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Etiquetas y publicaciones
+        id: publicar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/publicar_versiones.sh
+      - name: ¿La versión más nueva ya tiene el instalador?
+        id: revisar
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.publicar.outputs.ultima }}
+        run: |
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -q -- '-setup\.exe$'; then
+            echo "$TAG ya tiene su instalador; no se vuelve a compilar."
+            echo "adjuntar=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "adjuntar=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  build:
+    needs: versiones
+    if: needs.versiones.outputs.adjuntar == 'true'
+    uses: ./.github/workflows/build.yml
+    with:
+      ref: ${{ needs.versiones.outputs.ultima_sha }}
+
+  fuentes:
+    needs: versiones
+    if: needs.versiones.outputs.adjuntar == 'true'
+    uses: ./.github/workflows/fuentes-gpl.yml
+
+  adjuntar:
+    needs: [versiones, build, fuentes]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artefactos
+      - name: Preparar archivos
+        env:
+          TAG: ${{ needs.versiones.outputs.ultima }}
+        run: |
+          mkdir publicar
+          cp artefactos/instalador/*.exe publicar/
+          cp artefactos/fuentes/fuentes-gpl.tar "publicar/sources-gpl-${TAG}.tar"
+          cd publicar && sha256sum -- * > SHA256SUMS && cat SHA256SUMS
+      - name: Adjuntar a la publicación
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.versiones.outputs.ultima }}
+        run: gh release upload "$TAG" publicar/* --clobber --repo "$GITHUB_REPOSITORY"

@@ -58,42 +58,46 @@ pub fn preparar(
 
     let inicio = std::time::Instant::now();
     let seg = |t: std::time::Instant| format!("{:.1} s", t.elapsed().as_secs_f32());
-    log("Creando la partición CDWIPE (en espacio libre o reduciendo C:)...");
+    log(crate::tr!(
+        "Creando la partición CDWIPE (en espacio libre o reduciendo C:)..."
+    ));
     let t = std::time::Instant::now();
     let particion = platform::preparar_particion()?;
     estado.particion = Some(particion.clone());
     estado.guardar()?;
-    log(&format!(
+    log(&crate::tr!(
         "Partición {} en el disco {} ({}:), {}{} ({})",
         particion.particion,
         particion.disco,
         particion.letra,
         if particion.creada {
-            "creada"
+            crate::tr!("creada")
         } else {
-            "reutilizada"
+            crate::tr!("reutilizada")
         },
         if particion.reducida {
-            " reduciendo C:"
+            crate::tr!(" reduciendo C:")
         } else {
             ""
         },
         seg(t)
     ));
 
-    log("Copiando ShredOS y la configuración del trabajo...");
+    log(crate::tr!(
+        "Copiando ShredOS y la configuración del trabajo..."
+    ));
     let t = std::time::Instant::now();
     // Informes de una preparación anterior: no deben salir en la USB de este trabajo
     let _ = std::fs::remove_dir_all(raiz_unidad(&particion.letra).join("coredata"));
     let bytes = plan::aplicar(plan, Destino::Particion, &raiz_unidad(&particion.letra))?;
-    log(&format!(
+    log(&crate::tr!(
         "{} MB copiados a la partición CDWIPE ({})",
         bytes / (1024 * 1024),
         seg(t)
     ));
     platform::ocultar_particion(&particion)?;
 
-    log("Montando la partición EFI...");
+    log(crate::tr!("Montando la partición EFI..."));
     let t = std::time::Instant::now();
     let letra_esp = platform::montar_esp()?;
     let resultado_esp = (|| -> Result<()> {
@@ -101,7 +105,9 @@ pub fn preparar(
         if respaldar_grub_ajeno(&raiz)? {
             estado.grub_cfg_respaldado = true;
             estado.guardar()?;
-            log("Se respaldó un grub.cfg existente en \\EFI\\debian");
+            log(crate::tr!(
+                "Se respaldó un grub.cfg existente en \\EFI\\debian"
+            ));
         }
         plan::aplicar(plan, Destino::Esp, &raiz)?;
         Ok(())
@@ -109,23 +115,24 @@ pub fn preparar(
     let desmontaje = platform::desmontar_esp(&letra_esp);
     resultado_esp?;
     desmontaje?;
-    log(&format!(
+    log(&crate::tr!(
         "Cargador firmado y grub.cfg copiados a la partición EFI ({})",
         seg(t)
     ));
 
-    log("Programando el arranque de un solo uso...");
+    log(crate::tr!("Programando el arranque de un solo uso..."));
     let t = std::time::Instant::now();
     let guid = platform::programar_arranque(estado.guid_bcd.as_deref())?;
     estado.guid_bcd = Some(guid.clone());
     estado.guardar()?;
-    log(&format!(
-        "Entrada de arranque {guid} programada para el próximo inicio ({})",
+    log(&crate::tr!(
+        "Entrada de arranque {} programada para el próximo inicio ({})",
+        guid,
         seg(t)
     ));
 
     if bitlocker_activo {
-        log("Suspendiendo BitLocker por un reinicio...");
+        log(crate::tr!("Suspendiendo BitLocker por un reinicio..."));
         estado.bitlocker_suspendido = platform::bitlocker("suspender")?;
         estado.guardar()?;
     }
@@ -142,18 +149,18 @@ pub fn preparar(
     std::fs::write(&pdf, &plan.informe_previo_pdf).map_err(|e| Error::io(&pdf, e))?;
     estado.informe_pdf = Some(pdf.display().to_string());
     estado.guardar()?;
-    log(&format!("Hoja de vida guardada en {}", pdf.display()));
-    log(&format!("Preparación completa en {}", seg(inicio)));
+    log(&crate::tr!("Hoja de vida guardada en {}", pdf.display()));
+    log(&crate::tr!("Preparación completa en {}", seg(inicio)));
     Ok(estado)
 }
 
 /// Revierte una preparación (no hace nada si no hay estado guardado).
 pub fn deshacer(log: &mut dyn FnMut(&str)) -> Result<bool> {
     let Some(estado) = EstadoTrabajo::cargar()? else {
-        log("No hay una preparación pendiente.");
+        log(crate::tr!("No hay una preparación pendiente."));
         return Ok(false);
     };
-    log("Limpiando la partición EFI...");
+    log(crate::tr!("Limpiando la partición EFI..."));
     let letra = platform::montar_esp()?;
     let limpieza = (|| -> Result<()> {
         let raiz = raiz_unidad(&letra);
@@ -178,13 +185,15 @@ pub fn deshacer(log: &mut dyn FnMut(&str)) -> Result<bool> {
     limpieza?;
     desmontaje?;
 
-    log("Eliminando la entrada de arranque y la partición CDWIPE...");
+    log(crate::tr!(
+        "Eliminando la entrada de arranque y la partición CDWIPE..."
+    ));
     let extender = estado.particion.as_ref().is_none_or(|p| p.reducida);
     let r = platform::deshacer_sistema(estado.guid_bcd.as_deref(), extender)?;
-    log(&format!("Resultado: {r}"));
+    log(&crate::tr!("Resultado: {}", r));
     if estado.bitlocker_suspendido {
         let _ = platform::bitlocker("reanudar");
-        log("BitLocker reanudado");
+        log(crate::tr!("BitLocker reanudado"));
     }
     EstadoTrabajo::borrar()?;
     Ok(true)

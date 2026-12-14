@@ -145,30 +145,26 @@ impl Diagnostico {
 
 /// Explica qué hacer cuando C: no se puede reducir, según el archivo que lo impide.
 pub fn consejo_espacio(archivo: Option<&str>) -> String {
-    let alternativa = format!(
-        "También sirve dejar al menos {} MB sin asignar en el disco del sistema \
-         (en una máquina virtual, ampliando el disco).",
+    let alternativa = crate::tr!(
+        "También sirve dejar al menos {} MB sin asignar en el disco del sistema (en una máquina virtual, ampliando el disco).",
         crate::TAMANO_PARTICION_MB + 2
     );
     let Some(a) = archivo else {
-        return format!("Windows no indicó qué archivo lo impide. {alternativa}");
+        return crate::tr!("Windows no indicó qué archivo lo impide. {}", alternativa);
     };
     let minus = a.to_lowercase();
     let causa = if minus.contains("pagefile.sys") {
-        "Lo impide el archivo de paginación (pagefile.sys): desactívelo temporalmente en \
-         Propiedades del sistema → Opciones avanzadas → Rendimiento → Memoria virtual, \
-         reinicie y vuelva a revisar."
+        crate::tr!("Lo impide el archivo de paginación (pagefile.sys): desactívelo temporalmente en Propiedades del sistema → Opciones avanzadas → Rendimiento → Memoria virtual, reinicie y vuelva a revisar.")
     } else if minus.contains("hiberfil.sys") {
-        "Lo impide el archivo de hibernación: ejecute «powercfg /h off» como administrador y vuelva a revisar."
+        crate::tr!("Lo impide el archivo de hibernación: ejecute «powercfg /h off» como administrador y vuelva a revisar.")
     } else if minus.contains("system volume information") {
-        "Lo impiden los puntos de restauración: ejecute «vssadmin delete shadows /for=C: /all» \
-         como administrador y vuelva a revisar."
+        crate::tr!("Lo impiden los puntos de restauración: ejecute «vssadmin delete shadows /for=C: /all» como administrador y vuelva a revisar.")
     } else if minus.starts_with("\\$") {
-        "Lo impiden metadatos de NTFS que Windows no puede mover."
+        crate::tr!("Lo impiden metadatos de NTFS que Windows no puede mover.")
     } else {
-        "Lo impide un archivo que Windows no puede mover."
+        crate::tr!("Lo impide un archivo que Windows no puede mover.")
     };
-    format!("{causa} (Archivo: {a}). {alternativa}")
+    crate::tr!("{} (Archivo: {}). {}", causa, a, alternativa)
 }
 
 /// Evalúa el inventario. `serial_confirmado` es el serial que el técnico
@@ -198,7 +194,7 @@ pub fn evaluar_omitiendo(
     if !inv.es_admin {
         bloqueo(
             "sin_admin",
-            "La aplicación debe ejecutarse como administrador.".into(),
+            crate::tr!("La aplicación debe ejecutarse como administrador.").into(),
         );
     }
     let es_uefi = inv.firmware.eq_ignore_ascii_case("UEFI");
@@ -211,14 +207,11 @@ pub fn evaluar_omitiendo(
     match &compat {
         Compatibilidad::RequiereCaTerceros => bloqueo(
             "secure_boot_sin_ca_terceros",
-            "Secure Boot está activo y el firmware no confía en la CA de terceros de Microsoft \
-             (equipo tipo Secured-core). Hay que habilitar \"Allow Microsoft 3rd Party UEFI CA\" \
-             o agregar Microsoft UEFI CA 2023 antes de continuar."
-                .into(),
+            crate::tr!("Secure Boot está activo y el firmware no confía en la CA de terceros de Microsoft (equipo tipo Secured-core). Hay que habilitar \"Allow Microsoft 3rd Party UEFI CA\" o agregar Microsoft UEFI CA 2023 antes de continuar.").into(),
         ),
         Compatibilidad::Indeterminado { motivo } => bloqueo(
             "arranque_indeterminado",
-            format!("No se puede garantizar el arranque del borrado: {motivo}."),
+            crate::tr!("No se puede garantizar el arranque del borrado: {}.", motivo),
         ),
         _ => {}
     }
@@ -226,8 +219,9 @@ pub fn evaluar_omitiendo(
     if ram_gb < crate::RAM_MINIMA_GB - 0.3 {
         bloqueo(
             "ram_insuficiente",
-            format!(
-                "El equipo tiene {ram_gb:.1} GB de RAM; ShredOS necesita al menos {} GB.",
+            crate::tr!(
+                "El equipo tiene {} GB de RAM; ShredOS necesita al menos {} GB.",
+                format!("{ram_gb:.1}"),
                 crate::RAM_MINIMA_GB
             ),
         );
@@ -236,12 +230,7 @@ pub fn evaluar_omitiendo(
     if identidad.tipo == TipoIdentidad::Ninguna {
         bloqueo(
             "sin_identidad",
-            "El equipo no reporta un serial, UUID ni serial de placa base que sirvan, así que el \
-             sistema de borrado no puede comprobar que arranca en este mismo equipo. Puede omitir \
-             este bloqueo: el borrado empezará en el equipo que arranque desde este disco. En una \
-             máquina virtual, configure el serial en SMBIOS (Proxmox: Opciones → SMBIOS settings) y \
-             apáguela y enciéndala desde el hipervisor."
-                .into(),
+            crate::tr!("El equipo no reporta un serial, UUID ni serial de placa base que sirvan, así que el sistema de borrado no puede comprobar que arranca en este mismo equipo. Puede omitir este bloqueo: el borrado empezará en el equipo que arranque desde este disco. En una máquina virtual, configure el serial en SMBIOS (Proxmox: Opciones → SMBIOS settings) y apáguela y enciéndala desde el hipervisor.").into(),
         );
     }
     if identidad.tipo == TipoIdentidad::Serial {
@@ -249,7 +238,7 @@ pub fn evaluar_omitiendo(
             if normalizar_serial(conf).is_empty() {
                 bloqueo(
                     "serial_sin_confirmar",
-                    format!(
+                    crate::tr!(
                         "Escriba el serial del equipo ({}) para confirmar.",
                         inv.serial
                     ),
@@ -257,8 +246,9 @@ pub fn evaluar_omitiendo(
             } else if !normalizar_serial(conf).eq_ignore_ascii_case(&identidad.valor) {
                 bloqueo(
                     "serial_no_coincide",
-                    format!(
-                        "El serial confirmado ({conf}) no coincide con el del equipo ({}).",
+                    crate::tr!(
+                        "El serial confirmado ({}) no coincide con el del equipo ({}).",
+                        conf,
                         inv.serial
                     ),
                 );
@@ -268,7 +258,7 @@ pub fn evaluar_omitiendo(
     if inv.disco_sistema.is_none() {
         bloqueo(
             "sin_disco_sistema",
-            "No se pudo identificar el disco donde está C:.".into(),
+            crate::tr!("No se pudo identificar el disco donde está C:.").into(),
         );
     }
     let necesario = (crate::TAMANO_PARTICION_MB + 100) * MB;
@@ -276,7 +266,7 @@ pub fn evaluar_omitiendo(
     if !inv.particion_cdwipe_existente && !cabe_sin_reducir && inv.c_reducible_bytes < necesario {
         bloqueo(
             "sin_espacio",
-            format!(
+            crate::tr!(
                 "C: solo se puede reducir {} MB y se necesitan {} MB para la partición de borrado. {}",
                 inv.c_reducible_bytes / MB,
                 necesario / MB,
@@ -288,7 +278,7 @@ pub fn evaluar_omitiendo(
         if bl.estado_volumen.contains("InProgress") {
             bloqueo(
                 "bitlocker_en_progreso",
-                format!(
+                crate::tr!(
                     "BitLocker está cifrando o descifrando C: ({}); espere a que termine.",
                     bl.estado_volumen
                 ),
@@ -310,7 +300,7 @@ pub fn evaluar_omitiendo(
     ) {
         aviso(
             "sin_serial",
-            format!(
+            crate::tr!(
                 "El firmware no reporta un serial útil{}. Antes de borrar se verificará el {}.",
                 if inv.serial.trim().is_empty() {
                     String::new()
@@ -325,8 +315,7 @@ pub fn evaluar_omitiendo(
         if bl.proteccion.eq_ignore_ascii_case("On") {
             aviso(
                 "bitlocker_activo",
-                "BitLocker está activo en C:; se suspenderá por un reinicio para que no pida la clave de recuperación."
-                    .into(),
+                crate::tr!("BitLocker está activo en C:; se suspenderá por un reinicio para que no pida la clave de recuperación.").into(),
             );
         }
     }
@@ -338,7 +327,7 @@ pub fn evaluar_omitiendo(
     if internos.len() > 1 {
         aviso(
             "varios_discos",
-            format!(
+            crate::tr!(
                 "El equipo tiene {} discos internos; se borrarán todos.",
                 internos.len()
             ),
@@ -347,35 +336,35 @@ pub fn evaluar_omitiendo(
     if internos.iter().any(|d| d.bus.eq_ignore_ascii_case("RAID")) {
         aviso(
             "raid",
-            "Hay un disco en modo RAID; verifique que ShredOS lo detecte como disco individual."
-                .into(),
+            crate::tr!("Hay un disco en modo RAID; verifique que ShredOS lo detecte como disco individual.").into(),
         );
     }
     if inv.discos.iter().any(|d| d.bus.eq_ignore_ascii_case("USB")) {
         aviso(
             "usb_conectado",
-            "Hay discos USB conectados; no se borrarán y el primero FAT32 recibirá los certificados.".into(),
+            crate::tr!("Hay discos USB conectados; no se borrarán y el primero FAT32 recibirá los certificados.").into(),
         );
     }
     if let Some(b) = &inv.bateria {
         if b.conectado_ac == Some(false) {
             aviso(
                 "sin_cargador",
-                "El portátil está sin cargador; conéctelo antes de reiniciar, el borrado puede tardar horas.".into(),
+                crate::tr!("El portátil está sin cargador; conéctelo antes de reiniciar, el borrado puede tardar horas.").into(),
             );
         }
     }
     if inv.particion_cdwipe_existente {
         aviso(
             "particion_existente",
-            "Ya existe una partición CDWIPE de un trabajo anterior; se reutilizará.".into(),
+            crate::tr!("Ya existe una partición CDWIPE de un trabajo anterior; se reutilizará.")
+                .into(),
         );
     }
 
     for x in p.iter_mut() {
         if x.nivel == Nivel::Bloqueo && x.forzable && omitir.iter().any(|o| o == &x.codigo) {
             x.nivel = Nivel::Aviso;
-            x.mensaje = format!("Omitido por el técnico: {}", x.mensaje);
+            x.mensaje = crate::tr!("Omitido por el técnico: {}", x.mensaje);
         }
     }
     let apto = !p.iter().any(|x| x.nivel == Nivel::Bloqueo);

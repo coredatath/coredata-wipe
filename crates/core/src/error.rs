@@ -6,41 +6,41 @@ pub type Result<T> = std::result::Result<T, Error>;
 
 #[derive(Debug, Error)]
 pub enum Error {
-    #[error("plantilla inválida: {0}")]
+    #[error("{}", crate::tr!("plantilla inválida: {}", .0))]
     Plantilla(String),
 
-    #[error("la firma de la plantilla no es válida; pudo haber sido modificada")]
+    #[error("{}", crate::tr!("la firma de la plantilla no es válida; pudo haber sido modificada"))]
     FirmaPlantilla,
 
-    #[error("trabajo inválido: {0}")]
+    #[error("{}", crate::tr!("trabajo inválido: {}", .0))]
     Trabajo(String),
 
-    #[error("paquete de arranque inválido: {0}")]
+    #[error("{}", crate::tr!("paquete de arranque inválido: {}", .0))]
     Paquete(String),
 
-    #[error("logo inválido: {0}")]
+    #[error("{}", crate::tr!("logo inválido: {}", .0))]
     Logo(String),
 
-    #[error("el diagnóstico bloquea el borrado: {0}")]
+    #[error("{}", crate::tr!("el diagnóstico bloquea el borrado: {}", .0))]
     Bloqueado(String),
 
-    #[error("operación no disponible en este sistema: {0}")]
+    #[error("{}", crate::tr!("operación no disponible en este sistema: {}", .0))]
     NoSoportado(String),
 
-    #[error("falló un comando del sistema ({paso}): {detalle}")]
+    #[error("{}", crate::tr!("falló un comando del sistema ({}): {}", paso, detalle))]
     Comando { paso: String, detalle: String },
 
-    #[error("error de E/S en {ruta}: {fuente}")]
+    #[error("{}", crate::tr!("error de E/S en {}: {}", ruta, fuente))]
     Io {
         ruta: String,
         #[source]
         fuente: std::io::Error,
     },
 
-    #[error("operación cancelada")]
+    #[error("{}", crate::tr!("operación cancelada"))]
     Cancelado,
 
-    #[error("JSON inválido: {0}")]
+    #[error("{}", crate::tr!("JSON inválido: {}", .0))]
     Json(#[from] serde_json::Error),
 }
 

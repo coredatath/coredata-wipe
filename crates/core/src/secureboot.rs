@@ -87,22 +87,20 @@ impl Compatibilidad {
     pub fn descripcion(&self) -> String {
         match self {
             Compatibilidad::SinSecureBoot => {
-                "Secure Boot apagado: el equipo arrancará el sistema de borrado".into()
+                crate::tr!("Secure Boot apagado: el equipo arrancará el sistema de borrado").into()
             }
-            Compatibilidad::Compatible { via } => format!(
+            Compatibilidad::Compatible { via } => crate::tr!(
                 "Secure Boot activo y compatible (confía en {})",
                 via.iter()
                     .map(|c| c.nombre_comun())
                     .collect::<Vec<_>>()
-                    .join(" y ")
+                    .join(crate::tr!(" y "))
             ),
             Compatibilidad::RequiereCaTerceros => {
-                "Secure Boot activo sin la CA de terceros de Microsoft \
-                 (típico de equipos Secured-core): el sistema de borrado no arrancará"
-                    .into()
+                crate::tr!("Secure Boot activo sin la CA de terceros de Microsoft (típico de equipos Secured-core): el sistema de borrado no arrancará").into()
             }
             Compatibilidad::Indeterminado { motivo } => {
-                format!("No se pudo determinar si arrancará: {motivo}")
+                crate::tr!("No se pudo determinar si arrancará: {}", motivo)
             }
         }
     }
@@ -159,17 +157,17 @@ pub fn analizar_db(bytes: &[u8]) -> Result<ContenidoDb, String> {
 pub fn evaluar(es_uefi: bool, secure_boot: Option<bool>, db: Option<&[u8]>) -> Compatibilidad {
     if !es_uefi {
         return Compatibilidad::Indeterminado {
-            motivo: "el equipo arranca en modo BIOS heredado (sin UEFI)".into(),
+            motivo: crate::tr!("el equipo arranca en modo BIOS heredado (sin UEFI)").into(),
         };
     }
     match secure_boot {
         None => Compatibilidad::Indeterminado {
-            motivo: "no se pudo leer el estado de Secure Boot".into(),
+            motivo: crate::tr!("no se pudo leer el estado de Secure Boot").into(),
         },
         Some(false) => Compatibilidad::SinSecureBoot,
         Some(true) => match db {
             None => Compatibilidad::Indeterminado {
-                motivo: "no se pudo leer la base de certificados db".into(),
+                motivo: crate::tr!("no se pudo leer la base de certificados db").into(),
             },
             Some(bytes) => match analizar_db(bytes) {
                 Err(e) => Compatibilidad::Indeterminado { motivo: e },

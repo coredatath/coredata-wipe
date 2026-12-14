@@ -13,27 +13,11 @@ permissions:
 jobs:
   build:
     uses: ./.github/workflows/build.yml
+    with:
+      ref: ${{ github.event.release.tag_name }}
 
   fuentes:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Herramientas
-        run: sudo apt-get update && sudo apt-get install -y ubuntu-dev-tools
-      - name: Paquetes fuente de Debian y ShredOS
-        run: |
-          mkdir -p fuentes && cd fuentes
-          for p in "shim 16.1-2~deb13u1" "shim-signed 1.51~1+deb13u1" "grub2 2.12-9+deb13u4" \
-                   "grub-efi-amd64-signed 1+2.12+9+deb13u4" "linux 6.12.117-1" "linux-signed-amd64 6.12.117-1"; do
-            set -- $p
-            pull-debian-source --download-only "$1" "$2"
-          done
-          curl -fsSL -o shredos-v2025.11_32_x86-64_0.43.1.tar.gz \
-            https://github.com/PartialVolume/shredos.x86_64/archive/refs/tags/v2025.11_32_x86-64_0.43.1.tar.gz
-          cd .. && tar -cf fuentes-gpl.tar fuentes
-      - uses: actions/upload-artifact@v4
-        with:
-          name: fuentes
-          path: fuentes-gpl.tar
+    uses: ./.github/workflows/fuentes-gpl.yml
 
   publicar:
     needs: [build, fuentes]
@@ -51,7 +35,7 @@ jobs:
           mkdir publicar
           cp artefactos/instalador/*.exe publicar/
           cp artefactos/fuentes/fuentes-gpl.tar "publicar/sources-gpl-${TAG}.tar"
-          cd publicar && sha256sum * > SHA256SUMS
+          cd publicar && sha256sum -- * > SHA256SUMS
       - name: Adjuntar a la publicación
         env:
           GH_TOKEN: ${{ github.token }}

@@ -13,6 +13,8 @@ pub mod actualizacion;
 pub mod bootpkg;
 pub mod error;
 pub mod grub;
+pub mod i18n;
+mod i18n_en;
 pub mod identidad;
 pub mod informe_pdf;
 pub mod job;

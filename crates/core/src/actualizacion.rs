@@ -110,7 +110,9 @@ pub fn descargar_e_instalar(p: &Publicacion) -> Result<String> {
         ));
     };
     if inst.nombre.contains(['/', '\\']) || inst.nombre.contains("..") {
-        return Err(Error::Paquete("nombre de instalador no válido".into()));
+        return Err(Error::Paquete(
+            crate::tr!("nombre de instalador no válido").into(),
+        ));
     }
     let v = powershell::ejecutar(
         "actualizar",

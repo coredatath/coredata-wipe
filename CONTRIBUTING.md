@@ -37,6 +37,10 @@ CI runs the same checks on Linux and Windows. Please make sure they pass before 
 ## Code conventions
 
 - Identifiers, comments and user-facing messages are in Spanish, the project's working language. Keep new code consistent with that.
+- Every text the user sees is also translated to English:
+  - in `.slint` files, wrap it in `@tr("…")` and add its `msgid`/`msgstr` pair to `crates/gui/translations/en/LC_MESSAGES/coredata-wipe-gui.po`;
+  - in Rust, write it with `tr!("…")` (arguments go in order as `{}`) and add the pair to `crates/core/src/i18n_en.rs`.
+  `cargo test` fails if a `tr!` text has no English translation or the `{}` placeholders differ.
 - Pure logic goes in `crates/core` modules with unit tests. Code that changes the system goes in `crates/core/src/platform` only, and must be reversible by `deshacer`.
 - PowerShell scripts receive parameters as `$Params`. They must print a single JSON object on their last line, and call native tools (`bcdedit`, `mountvol`) through the `Nativo` helper.
 - Every new source file starts with an SPDX header:
