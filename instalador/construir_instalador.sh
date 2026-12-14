@@ -4,9 +4,10 @@
 # Arma el instalador de Windows.
 # Uso: construir_instalador.sh <carpeta_con_exes> <paquete_de_arranque> [version]
 set -euo pipefail
+# Las rutas se resuelven antes de cambiar de carpeta
+BIN=$(realpath "$1"); PAQ=$(realpath "$2")
 cd "$(dirname "$0")"
 RAIZ=$(realpath ..)
-BIN=$(realpath "$1"); PAQ=$(realpath "$2")
 VER=${3:-$(sed -n 's/^version = "\(.*\)"/\1/p' "$RAIZ/Cargo.toml" | head -1)}
 rm -rf bin arranque Licencias salida; mkdir -p bin salida Licencias/terceros Licencias/fuentes
 cp "$BIN/CoreDataWipe.exe" "$BIN/coredata-wipe.exe" bin/
