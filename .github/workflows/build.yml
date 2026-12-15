@@ -61,6 +61,34 @@ jobs:
             target/release/coredata-wipe.exe
             target/release/CoreDataWipe.exe
 
+  # Preparación real en un Windows desechable: partición CDWIPE, partición EFI,
+  # entrada de arranque de un solo uso y deshacer. No reinicia.
+  windows-preparacion:
+    needs: [windows, paquete-arranque]
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: coredata-wipe-windows
+          path: bin
+      - uses: actions/download-artifact@v8
+        with:
+          name: paquete-arranque
+          path: paquete
+      - name: Preparar sin reiniciar, comprobar y deshacer
+        shell: pwsh
+        run: ./.github/scripts/probar_preparacion.ps1 -Exe ./bin/coredata-wipe.exe -Paquete ./paquete
+      - name: Registros
+        if: always()
+        shell: pwsh
+        run: |
+          Get-ChildItem "$env:ProgramData\CoreDataWipe" -ErrorAction SilentlyContinue
+          Get-Content "$env:ProgramData\CoreDataWipe\registro.log" -ErrorAction SilentlyContinue
+          bcdedit /enum firmware
+
   paquete-arranque:
     runs-on: ubuntu-latest
     steps:

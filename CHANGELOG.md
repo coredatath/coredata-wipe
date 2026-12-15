@@ -4,6 +4,18 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-15
+
+### Added
+
+- The machine check blocks when no USB stick is connected, and when the connected ones have no FAT32 or exFAT partition: the erasure environment writes the pre-erasure report and the certificates there, and without one they were lost silently. Both blocks can be skipped explicitly (`--omitir sin_usb` or `usb_sin_fat`), for example to connect the stick later, and the report records it. The inventory now lists the file systems of USB disks.
+- CI job `windows-preparacion`: a real preparation on the disposable Windows runner of every build, without restarting, followed by undo, with checks of the partition, the EFI files, `grub.cfg`, the firmware boot entry and the restored state.
+- `diagnostico --json` includes the identity that will be checked at boot (`identidad.tipo` and `identidad.valor`), for RMM scripts.
+
+### Changed
+
+- The demo inventory includes a FAT32 USB stick.
+
 ## [0.5.2] - 2026-12-15
 
 ### Fixed
@@ -121,7 +133,8 @@ Internal prototype, never published as a release; see [docs/HISTORY.md](docs/HIS
 - Signed boot chain built from Debian 13 (shim, GRUB, Linux 6.12) and ShredOS 0.43.1.
 - Serial number check inside ShredOS before erasing.
 
-[Unreleased]: ../../compare/v0.5.2...HEAD
+[Unreleased]: ../../compare/v0.6.0...HEAD
+[0.6.0]: ../../releases/tag/v0.6.0
 [0.5.2]: ../../releases/tag/v0.5.2
 [0.5.1]: ../../releases/tag/v0.5.1
 [0.5.0]: ../../releases/tag/v0.5.0

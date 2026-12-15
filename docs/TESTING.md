@@ -15,6 +15,8 @@
 - the PDF report;
 - logo processing.
 
+The `windows-preparacion` job of every CI build also runs a real preparation on GitHub's disposable Windows runner (`.github/scripts/probar_preparacion.ps1`): it prepares without restarting, checks the CDWIPE partition and its files, the EFI files, `grub.cfg` and the one-time boot entry, undoes everything and checks that C:, the firmware boot entries and the EFI partition are back as they were. It cannot test the restart, the erasure or BitLocker, which the runner does not use.
+
 ## Simulation
 
 ```sh

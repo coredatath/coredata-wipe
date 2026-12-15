@@ -91,6 +91,7 @@ Las capturas están en inglés y se tomaron en modo demostración (`CDWIPE_DEMO=
 - Antes de escribir nada se revisan la compatibilidad con Secure Boot, el estado de BitLocker, la RAM (mínimo 2 GB) y el espacio libre.
 - La entrada de arranque es de un solo uso (`bootsequence`). Si el entorno de borrado no arranca, el siguiente reinicio vuelve a Windows.
 - Las memorias USB nunca se borran (`--nousb`).
+- Al preparar el trabajo debe haber conectada una memoria USB en FAT32 o exFAT, porque los certificados se guardan en ella y sin ella se pierden. El técnico puede omitir esta revisión de forma explícita (por ejemplo, para conectarla después), y queda registrado en la hoja de vida.
 
 ## Requisitos
 
@@ -106,7 +107,7 @@ No se admiten: modo BIOS heredado, equipos Secured-core que no confían en la CA
 
 ## Estado del proyecto
 
-La versión 0.5 es una **versión de prueba**. Todavía no se ha usado en equipos de clientes.
+La versión 0.6 es una **versión de prueba**. Todavía no se ha usado en equipos de clientes.
 
 | Área | Estado |
 |---|---|
@@ -114,7 +115,8 @@ La versión 0.5 es una **versión de prueba**. Todavía no se ha usado en equipo
 | Borrado completo, certificados y hoja de vida en la USB | Probados en QEMU/OVMF |
 | Rechazo de firmware Secured-core | Probado en QEMU/OVMF |
 | Revisión del equipo en Windows | Ejecutada en Windows en una máquina virtual de Proxmox y en el Windows de cada compilación de CI |
-| Pasos de preparación en Windows (partición, `bcdedit`, BitLocker, deshacer) | **Aún sin confirmar en Windows real** |
+| Pasos de preparación en Windows (partición, archivos EFI, entrada de arranque de un uso, deshacer) | Ejecutados en el Windows de cada compilación de CI, sin reiniciar |
+| Reinicio y borrado lanzados desde un Windows real, suspensión de BitLocker | **Aún sin confirmar** |
 | Firmware de Dell, HP y Lenovo | Aún sin probar |
 | Firma de código | Pendiente |
 
