@@ -71,6 +71,9 @@ pub struct Disco {
     /// "NVMe", "SATA", "USB", "RAID", ...
     pub bus: String,
     pub salud: String,
+    /// Sistemas de archivos de sus volúmenes ("FAT32", "exFAT", "NTFS"...).
+    /// Solo se leen en los discos USB; vacío si no se sabe.
+    pub sistemas_archivos: Vec<String>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
@@ -101,13 +104,22 @@ pub struct Problema {
     pub forzable: bool,
 }
 
-/// Bloqueos que el técnico puede omitir: si fallan, el equipo vuelve a Windows
-/// o se borra sin la verificación de identidad, nunca otro equipo por error.
-pub const OMITIBLES: [&str; 3] = [
+/// Bloqueos que el técnico puede omitir: si fallan, el equipo vuelve a Windows,
+/// se borra sin la verificación de identidad o los certificados no se guardan,
+/// pero nunca se borra otro equipo por error.
+pub const OMITIBLES: [&str; 5] = [
     "sin_identidad",
     "ram_insuficiente",
     "arranque_indeterminado",
+    "sin_usb",
+    "usb_sin_fat",
 ];
+
+/// Sistemas de archivos en los que el sistema de borrado guarda los certificados.
+fn admite_certificados(sistema: &str) -> bool {
+    let s = sistema.trim().to_ascii_lowercase();
+    s == "fat32" || s == "exfat" || s == "fat"
+}
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Diagnostico {
@@ -286,6 +298,29 @@ pub fn evaluar_omitiendo(
         }
     }
 
+    // Al terminar, ShredOS copia los certificados a la primera partición FAT32 o
+    // exFAT de una memoria USB. Sin ella se pierden al apagar el equipo.
+    let usb: Vec<&Disco> = inv
+        .discos
+        .iter()
+        .filter(|d| d.bus.eq_ignore_ascii_case("USB"))
+        .collect();
+    let sabe_sistemas = usb.iter().any(|d| !d.sistemas_archivos.is_empty());
+    let alguna_fat = usb
+        .iter()
+        .any(|d| d.sistemas_archivos.iter().any(|s| admite_certificados(s)));
+    if usb.is_empty() {
+        bloqueo(
+            "sin_usb",
+            crate::tr!("No hay una memoria USB conectada. Al terminar, el sistema de borrado guarda en ella la hoja de vida y los certificados; sin memoria USB se pierden. Conecte una memoria USB en FAT32 o exFAT y vuelva a revisar, u omita este bloqueo bajo su responsabilidad.").into(),
+        );
+    } else if sabe_sistemas && !alguna_fat {
+        bloqueo(
+            "usb_sin_fat",
+            crate::tr!("Hay memorias USB conectadas, pero ninguna tiene una partición FAT32 o exFAT, así que el sistema de borrado no podría guardar los certificados. Formatee una en FAT32 o exFAT y vuelva a revisar, u omita este bloqueo bajo su responsabilidad.").into(),
+        );
+    }
+
     let mut aviso = |codigo: &str, mensaje: String| {
         p.push(Problema {
             nivel: Nivel::Aviso,
@@ -339,10 +374,10 @@ pub fn evaluar_omitiendo(
             crate::tr!("Hay un disco en modo RAID; verifique que ShredOS lo detecte como disco individual.").into(),
         );
     }
-    if inv.discos.iter().any(|d| d.bus.eq_ignore_ascii_case("USB")) {
+    if !usb.is_empty() && (!sabe_sistemas || alguna_fat) {
         aviso(
             "usb_conectado",
-            crate::tr!("Hay discos USB conectados; no se borrarán y el primero FAT32 recibirá los certificados.").into(),
+            crate::tr!("Hay memorias USB conectadas; no se borrarán y la primera con una partición FAT32 o exFAT recibirá la hoja de vida y los certificados. Déjela conectada hasta que termine el borrado.").into(),
         );
     }
     if let Some(b) = &inv.bateria {
@@ -396,14 +431,55 @@ mod tests {
             ram_bytes: 16 * 1024 * MB,
             disco_sistema: Some(0),
             c_reducible_bytes: 50_000 * MB,
-            discos: vec![Disco {
-                numero: 0,
-                modelo: "Samsung PM9A1".into(),
-                bus: "NVMe".into(),
-                ..Default::default()
-            }],
+            discos: vec![
+                Disco {
+                    numero: 0,
+                    modelo: "Samsung PM9A1".into(),
+                    bus: "NVMe".into(),
+                    ..Default::default()
+                },
+                Disco {
+                    numero: 1,
+                    modelo: "SanDisk Cruzer".into(),
+                    bus: "USB".into(),
+                    sistemas_archivos: vec!["FAT32".into()],
+                    ..Default::default()
+                },
+            ],
             ..Default::default()
         }
+    }
+
+    #[test]
+    fn sin_memoria_usb_bloquea_pero_se_puede_omitir() {
+        let mut inv = inventario_bueno();
+        inv.discos.retain(|d| d.bus != "USB");
+        let d = evaluar(&inv, None);
+        assert!(!d.apto);
+        assert_eq!(d.bloqueos_omitibles(), vec!["sin_usb".to_string()]);
+        let d = evaluar_omitiendo(&inv, None, &["sin_usb".to_string()]);
+        assert!(d.apto, "{:?}", d.problemas);
+    }
+
+    #[test]
+    fn memoria_usb_sin_fat_bloquea() {
+        let mut inv = inventario_bueno();
+        inv.discos[1].sistemas_archivos = vec!["NTFS".into()];
+        let d = evaluar(&inv, None);
+        assert_eq!(d.bloqueos_omitibles(), vec!["usb_sin_fat".to_string()]);
+        // exFAT también sirve
+        inv.discos[1].sistemas_archivos = vec!["NTFS".into(), "exFAT".into()];
+        assert!(evaluar(&inv, None).apto);
+    }
+
+    #[test]
+    fn sistema_de_archivos_desconocido_solo_avisa() {
+        // Inventarios de versiones anteriores no traen los sistemas de archivos
+        let mut inv = inventario_bueno();
+        inv.discos[1].sistemas_archivos.clear();
+        let d = evaluar(&inv, None);
+        assert!(d.apto, "{:?}", d.problemas);
+        assert!(d.problemas.iter().any(|p| p.codigo == "usb_conectado"));
     }
 
     #[test]

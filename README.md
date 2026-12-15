@@ -91,6 +91,7 @@ The screenshots are from demo mode (`CDWIPE_DEMO=1`), which runs the whole wizar
 - Secure Boot compatibility, BitLocker state, RAM (2 GB minimum) and free space are checked before anything is written.
 - The boot entry is one-time (`bootsequence`). If the erasure environment fails to start, the next restart returns to Windows.
 - USB disks are never erased (`--nousb`).
+- A FAT32 or exFAT USB stick must be connected when the job is prepared, because the certificates are written to it and are lost otherwise. The technician can skip this check explicitly (for example, to connect the stick later); the report records it.
 
 ## Requirements
 
@@ -106,7 +107,7 @@ Not supported: legacy BIOS mode, Secured-core PCs that do not trust the third-pa
 
 ## Project status
 
-Version 0.5 is a **test release**. It has not been used on customer machines yet.
+Version 0.6 is a **test release**. It has not been used on customer machines yet.
 
 | Area | Status |
 |---|---|
@@ -114,7 +115,8 @@ Version 0.5 is a **test release**. It has not been used on customer machines yet
 | Full erasure, certificates and report on USB | Tested in QEMU/OVMF |
 | Rejection of Secured-core firmware | Tested in QEMU/OVMF |
 | Machine check on Windows | Run on Windows in a Proxmox virtual machine and on the Windows runner of every CI build |
-| Windows preparation steps (partition, `bcdedit`, BitLocker, undo) | **Not yet confirmed on real Windows** |
+| Windows preparation steps (partition, EFI files, one-time boot entry, undo) | Run on the Windows runner of every CI build, without restarting |
+| Restart and erasure started from a real Windows installation, BitLocker suspension | **Not yet confirmed** |
 | Firmware from Dell, HP, Lenovo | Not yet tested |
 | Code signing | Pending |
 

@@ -76,14 +76,24 @@ Marca '05_bitlocker'
 
 Inicia '06_discos'
 $discos = @(Get-PhysicalDisk | Sort-Object { [int]$_.DeviceId } | ForEach-Object {
+    $d = $_
+    # En las memorias USB interesa si tienen una partición FAT32 o exFAT, donde
+    # el sistema de borrado deja la hoja de vida y los certificados
+    $sistemas = @()
+    if ("$($d.BusType)" -eq 'USB') {
+        $numero = [uint32]$d.DeviceId
+        $sistemas = @(Intentar { Get-Partition -DiskNumber $numero -ErrorAction Stop | Get-Volume -ErrorAction SilentlyContinue } |
+            Where-Object { $_.FileSystem } | ForEach-Object { "$($_.FileSystem)" })
+    }
     [ordered]@{
-        numero       = [uint32]$_.DeviceId
-        modelo       = "$($_.FriendlyName)".Trim()
-        serial       = "$($_.SerialNumber)".Trim()
-        tamano_bytes = [uint64]$_.Size
-        tipo_medio   = "$($_.MediaType)"
-        bus          = "$($_.BusType)"
-        salud        = "$($_.HealthStatus)"
+        numero       = [uint32]$d.DeviceId
+        modelo       = "$($d.FriendlyName)".Trim()
+        serial       = "$($d.SerialNumber)".Trim()
+        tamano_bytes = [uint64]$d.Size
+        tipo_medio   = "$($d.MediaType)"
+        bus          = "$($d.BusType)"
+        salud        = "$($d.HealthStatus)"
+        sistemas_archivos = @($sistemas)
     }
 })
 Marca '06_discos'

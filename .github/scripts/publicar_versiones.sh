@@ -58,29 +58,32 @@ notas() { # notas <versión> <commit>
   echo "The whole project history, with the decisions and tests behind each version, is in [docs/HISTORY.md](https://github.com/$REPO/blob/main/docs/HISTORY.md) and [CHANGELOG.md](https://github.com/$REPO/blob/main/CHANGELOG.md)."
 }
 
-for v in "${ORDEN[@]}"; do
+# De la más nueva a la más antigua, para que la última quede publicada aunque
+# falle alguna anterior.
+FALLAN=()
+for ((i = ${#ORDEN[@]} - 1; i >= 0; i--)); do
+  v="${ORDEN[$i]}"
   tag="v$v"
   sha="${COMMIT[$v]}"
+  latest=false
+  [[ "$v" == "$ULTIMA" ]] && latest=true
   if [[ $SIMULAR -eq 1 ]]; then
-    echo "== $tag → $sha $( [[ $v == "$ULTIMA" ]] && echo '(latest)')"
+    echo "== $tag → $sha $( [[ $latest == true ]] && echo '(latest)')"
     notas "$v" "$sha" | sed 's/^/   /'
     continue
   fi
-  if gh api "repos/$REPO/git/ref/tags/$tag" >/dev/null 2>&1; then
-    echo "$tag: la etiqueta ya existe"
-  else
-    gh api "repos/$REPO/git/refs" -f ref="refs/tags/$tag" -f sha="$sha" >/dev/null
-    echo "$tag: etiqueta creada en $sha"
-  fi
   if gh release view "$tag" --repo "$REPO" >/dev/null 2>&1; then
     echo "$tag: la publicación ya existe"
+    continue
+  fi
+  notas "$v" "$sha" > notas.md
+  # La API de publicaciones crea la etiqueta en el commit indicado si aún no existe.
+  if gh release create "$tag" --repo "$REPO" --target "$sha" \
+      --title "CoreData Wipe $v" --notes-file notas.md --latest="$latest"; then
+    echo "$tag: publicación creada en $sha"
   else
-    notas "$v" "$sha" > notas.md
-    latest=false
-    [[ "$v" == "$ULTIMA" ]] && latest=true
-    gh release create "$tag" --repo "$REPO" --verify-tag \
-      --title "CoreData Wipe $v" --notes-file notas.md --latest="$latest"
-    echo "$tag: publicación creada"
+    echo "::error::$tag: no se pudo crear la etiqueta o la publicación"
+    FALLAN+=("$tag")
   fi
 done
 
@@ -88,3 +91,12 @@ if [[ -n "${GITHUB_OUTPUT:-}" ]]; then
   echo "ultima=v$ULTIMA" >> "$GITHUB_OUTPUT"
   echo "ultima_sha=${COMMIT[$ULTIMA]}" >> "$GITHUB_OUTPUT"
 fi
+
+if [[ ${#FALLAN[@]} -gt 0 ]]; then
+  echo "::warning::No se publicaron: ${FALLAN[*]}. El token automático de Actions no puede crear etiquetas en commits cuyos workflows son distintos de los actuales. Cree el secreto RELEASE_TOKEN (ver docs/BUILDING.md) y vuelva a ejecutar este workflow."
+  # Solo es un fallo si no quedó publicada la versión más nueva.
+  for t in "${FALLAN[@]}"; do
+    [[ "$t" == "v$ULTIMA" ]] && exit 1
+  done
+fi
+exit 0
