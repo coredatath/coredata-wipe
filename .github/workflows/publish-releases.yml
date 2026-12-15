@@ -11,6 +11,11 @@ name: publish-releases
 #
 # Hace falta porque una publicación creada con el GITHUB_TOKEN no dispara
 # release.yml. Se puede volver a ejecutar sin riesgo después de cada versión.
+#
+# GitHub no deja que el token automático (GITHUB_TOKEN) cree etiquetas en
+# commits cuyos workflows son distintos de los de la rama principal. Para
+# publicar versiones antiguas, guarde un token de acceso en el secreto
+# RELEASE_TOKEN (docs/BUILDING.md). Sin él, se publican las que se puedan.
 on:
   workflow_dispatch:
 
@@ -37,7 +42,9 @@ jobs:
       - name: Etiquetas y publicaciones
         id: publicar
         env:
-          GH_TOKEN: ${{ github.token }}
+          # RELEASE_TOKEN (opcional): token de acceso con permiso de escritura en
+          # Contents y Workflows, necesario para etiquetar versiones antiguas.
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
         run: .github/scripts/publicar_versiones.sh
       - name: ¿La versión más nueva ya tiene el instalador?
         id: revisar

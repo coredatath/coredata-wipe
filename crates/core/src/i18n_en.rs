@@ -5,6 +5,7 @@
 //! `crates/gui/translations`.
 
 pub(crate) static EN: &[(&str, &str)] = &[
+    (" / ACTIVO {}", " / ASSET {}"),
     (" Al actualizar se descarga desde GitHub, se comprueba su suma SHA-256 y se instala; las plantillas y los informes se conservan.", " Updating downloads it from GitHub, checks its SHA-256 sum and installs it; templates and reports are kept."),
     (" Descárguela desde la página de la publicación.", " Download it from the release page."),
     (" El instalador pesa {} MB.", " The installer is {} MB."),

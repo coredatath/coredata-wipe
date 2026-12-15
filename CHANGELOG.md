@@ -4,6 +4,13 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-12-15
+
+### Fixed
+
+- `publish-releases` failed on its first run: the automatic Actions token may not tag older commits whose workflow files differ from the current ones. The workflow now uses the `RELEASE_TOKEN` secret when it exists, creates each tag through the releases API, starts with the newest version and keeps going when an older one fails.
+- The "Tag" line of the nwipe certificates said "ACTIVO" (Spanish for "asset") even when the app was in English. It now says "ASSET" in English and "ACTIVO" in Spanish.
+
 ## [0.5.1] - 2026-12-14
 
 ### Dependencies
@@ -114,7 +121,8 @@ Internal prototype, never published as a release; see [docs/HISTORY.md](docs/HIS
 - Signed boot chain built from Debian 13 (shim, GRUB, Linux 6.12) and ShredOS 0.43.1.
 - Serial number check inside ShredOS before erasing.
 
-[Unreleased]: ../../compare/v0.5.1...HEAD
+[Unreleased]: ../../compare/v0.5.2...HEAD
+[0.5.2]: ../../releases/tag/v0.5.2
 [0.5.1]: ../../releases/tag/v0.5.1
 [0.5.0]: ../../releases/tag/v0.5.0
 [0.4.1]: ../../releases/tag/v0.4.1

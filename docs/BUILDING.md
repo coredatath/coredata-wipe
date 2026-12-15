@@ -48,6 +48,8 @@ The script copies the binaries, the boot package, `LICENSE`, `THIRD_PARTY_NOTICE
 
 `.github/workflows/publish-releases.yml` is started by hand from the Actions tab ("Run workflow"). It creates the `vX.Y.Z` tag and the GitHub release of every version committed as `Release X.Y.Z: …`, with the notes of that version from `CHANGELOG.md`, and leaves existing tags and releases untouched. Only the newest version is marked as the latest. If the newest release has no installer yet, it builds it from the release's commit and attaches the installer, `SHA256SUMS` and `sources-gpl-<tag>.tar`. The logic is in `.github/scripts/publicar_versiones.sh`; run it with `--simular` to see what it would do.
 
+GitHub does not let the automatic Actions token create a tag on a commit whose workflow files differ from the default branch, which is the case for older versions. To publish them, create a fine-grained personal access token limited to this repository with **Contents: Read and write** and **Workflows: Read and write**, save it as the Actions secret `RELEASE_TOKEN` (Settings → Secrets and variables → Actions), and run the workflow. Without the secret the workflow publishes what it can, newest first, and lists the versions it could not tag. The token can be deleted once the releases exist.
+
 To make a release:
 
 1. Update the version in `Cargo.toml`, `crates/gui/recursos/app.rc`, `crates/gui/recursos/app.manifest` and `instalador/instalador.nsi`, add the version to `CHANGELOG.md` and, if something was decided or tested, to `docs/HISTORY.md`.
