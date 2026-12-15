@@ -3,8 +3,8 @@
 1 24 "app.manifest"
 
 VS_VERSION_INFO VERSIONINFO
-FILEVERSION 0,5,1,0
-PRODUCTVERSION 0,5,1,0
+FILEVERSION 0,5,2,0
+PRODUCTVERSION 0,5,2,0
 FILEOS VOS_NT_WINDOWS32
 FILETYPE VFT_APP
 BEGIN
@@ -14,12 +14,12 @@ BEGIN
     BEGIN
       VALUE "CompanyName", "CoreData LLC"
       VALUE "FileDescription", "CoreData Wipe - borrado seguro remoto"
-      VALUE "FileVersion", "0.5.1"
+      VALUE "FileVersion", "0.5.2"
       VALUE "InternalName", "CoreDataWipe"
       VALUE "LegalCopyright", "(c) 2026 CoreData LLC"
       VALUE "OriginalFilename", "CoreDataWipe.exe"
       VALUE "ProductName", "CoreData Wipe"
-      VALUE "ProductVersion", "0.5.1"
+      VALUE "ProductVersion", "0.5.2"
     END
   END
   BLOCK "VarFileInfo"

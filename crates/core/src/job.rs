@@ -100,7 +100,7 @@ impl Trabajo {
             .as_deref()
             .filter(|a| !a.trim().is_empty())
         {
-            e.push_str(&format!(" / ACTIVO {}", a.trim()));
+            e.push_str(&crate::tr!(" / ACTIVO {}", a.trim()));
         }
         let serial = normalizar_serial(&self.serial_esperado);
         if self.serial_manual && !serial.is_empty() {
