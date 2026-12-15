@@ -20,6 +20,12 @@ All notable changes to this project are documented in this file. The format foll
 - The default configuration, new templates and the example template use a fictitious service provider ("Servicios TI Ejemplo S.A.S." / "Example IT Services LLC", `example.com`) instead of CoreData's own details.
 - The demo inventory (`ejemplos/inventario_simulado.json`) describes a typical laptop instead of the QEMU machine it was captured from.
 
+### Dependencies
+
+- `sha2` 0.10 → 0.11 and `hmac` 0.12 → 0.13, updated together (both depend on `digest` and fail to build if only one moves). Template signatures made with earlier versions are still valid, and the SHA-256 check of the boot package is unchanged.
+- `base64` 0.22 → 0.23.
+- GitHub Actions: `actions/checkout` v7, `actions/upload-artifact` v7, `actions/download-artifact` v8. Downloads now fail if an artifact's digest does not match.
+
 ## [0.4.1] - 2026-12-14
 
 ### Changed

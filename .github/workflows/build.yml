@@ -25,7 +25,7 @@ jobs:
   pruebas:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref }}
       - uses: dtolnay/rust-toolchain@stable
@@ -41,7 +41,7 @@ jobs:
     needs: pruebas
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref }}
       - uses: dtolnay/rust-toolchain@stable
@@ -54,7 +54,7 @@ jobs:
           ./target/release/coredata-wipe.exe --json diagnostico
           if ($LASTEXITCODE -notin 0,2) { exit $LASTEXITCODE }
           exit 0
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: coredata-wipe-windows
           path: |
@@ -64,7 +64,7 @@ jobs:
   paquete-arranque:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref }}
       - name: Dependencias
@@ -78,7 +78,7 @@ jobs:
           cd boot
           sudo ./construir_arranque.sh $GITHUB_WORKSPACE/shredos.img $GITHUB_WORKSPACE/paquete_arranque
       - run: sudo chown -R "$USER" paquete_arranque
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: paquete-arranque
           path: paquete_arranque/
@@ -87,20 +87,20 @@ jobs:
     needs: [windows, paquete-arranque]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref }}
       - run: sudo apt-get update && sudo apt-get install -y nsis
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: coredata-wipe-windows
           path: bin
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: paquete-arranque
           path: paquete_arranque
       - run: ./instalador/construir_instalador.sh bin paquete_arranque
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: instalador
           path: instalador/salida/*.exe

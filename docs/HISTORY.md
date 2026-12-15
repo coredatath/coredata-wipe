@@ -131,6 +131,7 @@ On the test virtual machine the check took long with no feedback, and the button
 - New logo (a shield with a disk being erased and a check mark) in the app, the installer and the README.
 - The built-in default configuration no longer carries CoreData's company name and contact details: it uses a fictitious provider, so certificates made without a template do not name a company that did not do the job.
 - Screenshots of every step in the README.
+- Dependency updates proposed by Dependabot (`sha2`, `hmac`, `base64` and the GitHub Actions). `sha2` and `hmac` had to move together: each Dependabot pull request alone did not build. A template signed with 0.4.1 was checked to still validate.
 - This history document.
 - A workflow that publishes the GitHub release of every version (see below).
 
@@ -168,4 +169,3 @@ Dependency updates proposed by Dependabot are reviewed as pull requests. Major v
 
 - Confirm preparation, restart and erasure on real hardware from Dell, HP and Lenovo, and on a real Windows installation with BitLocker.
 - Sign the executables and the installer (Authenticode).
-- Review the pending Dependabot updates.
