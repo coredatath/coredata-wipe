@@ -15,6 +15,7 @@ All notable changes to this project are documented in this file. The format foll
 ### Changed
 
 - The demo inventory includes a FAT32 USB stick.
+- CI no longer stops when one of the runner's package repositories is unavailable during `apt-get update` (it happened with Microsoft's repository on the Ubuntu runner); it goes on with the indexes it could download.
 
 ## [0.5.2] - 2026-12-15
 
