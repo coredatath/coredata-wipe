@@ -13,16 +13,19 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $fallos = [System.Collections.Generic.List[string]]::new()
-function Comprobar([bool] $Condicion, [string] $Descripcion) {
-    if ($Condicion) { Write-Host "  OK    $Descripcion" }
+function Comprobar($Condicion, [string] $Descripcion) {
+    if ($Condicion -is [array]) { $Condicion = $Condicion.Count -gt 0 }
+    if ([bool]$Condicion) { Write-Host "  OK    $Descripcion" }
     else { Write-Host "  FALLA $Descripcion"; $fallos.Add($Descripcion) }
 }
 function Ejecutar([string[]] $Argumentos) {
     Write-Host "> coredata-wipe $($Argumentos -join ' ')"
-    $salida = & $Exe @Argumentos
+    $salida = @(& $Exe @Argumentos)
     $codigo = $LASTEXITCODE
     $salida | ForEach-Object { Write-Host "  $_" }
-    return @{ Codigo = $codigo; Json = ($salida | Select-Object -Last 1 | ConvertFrom-Json) }
+    # Una línea JSON por evento; la última es el resultado
+    $json = @($salida | Where-Object { $_ -match '^\s*\{' } | ForEach-Object { $_ | ConvertFrom-Json })
+    return @{ Codigo = $codigo; Json = $json[-1]; Todos = $json }
 }
 function VolumenCdwipe { Get-Volume | Where-Object { $_.FileSystemLabel -eq 'CDWIPE' } }
 function EntradaFirmware { (bcdedit /enum firmware) -join "`n" }
@@ -39,9 +42,12 @@ Comprobar ($firmware0 -notmatch 'CoreData Wipe') 'no hay una entrada "CoreData W
 
 Write-Host "== Diagnóstico"
 $diag = Ejecutar @('--json', 'diagnostico')
-$identidad = $diag.Json.identidad
+# diagnostico termina con error si hay bloqueos; el informe es la línea "diagnostico"
+$informe = $diag.Todos | Where-Object { $_.estado -eq 'diagnostico' } | Select-Object -First 1
+if (-not $informe) { throw 'diagnostico no devolvió su informe JSON' }
+$identidad = $informe.identidad
 Write-Host "  Identidad: $($identidad.tipo) = $($identidad.valor)"
-$bloqueos = @($diag.Json.diagnostico.problemas | Where-Object { $_.nivel -eq 'bloqueo' })
+$bloqueos = @($informe.diagnostico.problemas | Where-Object { $_.nivel -eq 'bloqueo' })
 $noOmitibles = @($bloqueos | Where-Object { -not $_.forzable })
 if ($noOmitibles.Count -gt 0) {
     $noOmitibles | ForEach-Object { Write-Host "  Bloqueo: $($_.codigo): $($_.mensaje)" }
@@ -72,12 +78,12 @@ if ($vol) {
 ConEsp {
     Comprobar (Test-Path 'S:\EFI\CoreDataWipe\shimx64.efi') 'la partición EFI tiene \EFI\CoreDataWipe\shimx64.efi'
     Comprobar (Test-Path 'S:\EFI\CoreDataWipe\grubx64.efi') 'la partición EFI tiene \EFI\CoreDataWipe\grubx64.efi'
-    $cfg = Get-Content 'S:\EFI\debian\grub.cfg' -Raw -ErrorAction SilentlyContinue
+    $cfg = [string](Get-Content 'S:\EFI\debian\grub.cfg' -Raw -ErrorAction SilentlyContinue)
     Comprobar ($cfg -match 'coredata_id=') 'grub.cfg tiene la identidad del equipo'
     Comprobar ($cfg -match 'nwipe_options=') 'grub.cfg tiene las opciones de nwipe'
 }
-$estado = Get-Content "$env:ProgramData\CoreDataWipe\estado.json" -Raw | ConvertFrom-Json
-$guid = $estado.guid_bcd
+$estado = Get-Content "$env:ProgramData\CoreDataWipe\estado.json" -Raw -ErrorAction SilentlyContinue | ConvertFrom-Json
+$guid = if ($estado) { "$($estado.guid_bcd)" } else { '' }
 Comprobar ([bool]$guid) "estado.json guarda la entrada de arranque ($guid)"
 $firmware1 = EntradaFirmware
 Comprobar ($firmware1 -match 'CoreData Wipe') 'el firmware tiene la entrada "CoreData Wipe"'
