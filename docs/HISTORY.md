@@ -134,6 +134,10 @@ On the test virtual machine the check took long with no feedback, and the button
 - This history document.
 - A workflow that publishes the GitHub release of every version (see below).
 
+### 0.5.1 — dependency updates
+
+The six pull requests opened by Dependabot were applied in one change: `sha2` 0.11, `hmac` 0.13, `base64` 0.23 and new major versions of the GitHub Actions used by CI. `sha2` and `hmac` had to move together, because each pull request alone did not build: both crates must use the same version of `digest`. A template signed with 0.4.1 was checked to still validate with the new versions, and the SHA-256 check of the boot package gave the same results.
+
 ## Test evidence
 
 ### Boot chain and erasure (QEMU with OVMF, Secure Boot on)
@@ -168,4 +172,3 @@ Dependency updates proposed by Dependabot are reviewed as pull requests. Major v
 
 - Confirm preparation, restart and erasure on real hardware from Dell, HP and Lenovo, and on a real Windows installation with BitLocker.
 - Sign the executables and the installer (Authenticode).
-- Review the pending Dependabot updates.

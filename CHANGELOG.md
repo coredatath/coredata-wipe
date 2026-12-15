@@ -4,6 +4,14 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-14
+
+### Dependencies
+
+- `sha2` 0.10 → 0.11 and `hmac` 0.12 → 0.13, updated together (both depend on `digest` and fail to build if only one moves). Template signatures made with earlier versions are still valid, and the SHA-256 check of the boot package is unchanged.
+- `base64` 0.22 → 0.23.
+- GitHub Actions: `actions/checkout` v7, `actions/upload-artifact` v7, `actions/download-artifact` v8. Downloads now fail if an artifact's digest does not match.
+
 ## [0.5.0] - 2026-12-14
 
 ### Added
@@ -106,7 +114,8 @@ Internal prototype, never published as a release; see [docs/HISTORY.md](docs/HIS
 - Signed boot chain built from Debian 13 (shim, GRUB, Linux 6.12) and ShredOS 0.43.1.
 - Serial number check inside ShredOS before erasing.
 
-[Unreleased]: ../../compare/v0.5.0...HEAD
+[Unreleased]: ../../compare/v0.5.1...HEAD
+[0.5.1]: ../../releases/tag/v0.5.1
 [0.5.0]: ../../releases/tag/v0.5.0
 [0.4.1]: ../../releases/tag/v0.4.1
 [0.4.0]: ../../releases/tag/v0.4.0
