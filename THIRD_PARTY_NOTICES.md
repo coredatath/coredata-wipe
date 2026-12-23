@@ -22,7 +22,7 @@ CoreData Wipe distributes these components unmodified or with the changes listed
 - **This repository** at the release tag: the build scripts, start-up scripts and pinned versions that produce the boot package.
 - **GitHub releases:** when a release is published, the release workflow attaches `sources-gpl-<tag>.tar` with the source packages of the components above. Releases published before that workflow existed are covered by the written offer below.
 - **On request** for at least three years after each release: email c@coredata.pro. We charge no more than the cost of the medium and shipping.
-- **Upstream:** <https://github.com/PartialVolume/shredos.x86_64> (tag `v2025.11_32_x86-64_0.43.1`), <https://github.com/martijnvanbrummelen/nwipe>, and the Debian source packages `shim`, `shim-signed`, `grub2`, `grub-efi-amd64-signed`, `linux` and `linux-signed-amd64` at the versions above (<https://sources.debian.org>, <https://snapshot.debian.org>).
+- **Upstream:** <https://github.com/PartialVolume/shredos.x86_64> (tag `v2025.11_32_x86-64_0.43.1`), <https://github.com/martijnvanbrummelen/nwipe>, and the Debian source packages `shim`, `shim-signed`, `grub2`, `grub-efi-amd64-signed`, `linux` and `linux-signed-amd64` at the versions above (the signed packages have their own source versions: `linux-signed-amd64` 6.12.117+1 builds `linux-image-6.12.117+deb13-amd64` 6.12.117-1) (<https://sources.debian.org>, <https://snapshot.debian.org>).
 
 ## Windows application (`CoreDataWipe.exe`, `coredata-wipe.exe`)
 
