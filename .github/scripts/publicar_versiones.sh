@@ -64,6 +64,9 @@ notas() { # notas <versión> <commit>
     echo "This release records the source code of version $v (see the archives below). It has no installer attached; download the latest release instead."
   fi
   echo
+  # Marca que release.yml reconoce para no compilar de nuevo (con RELEASE_TOKEN,
+  # publicar sí dispara release.yml; los archivos los adjunta publish-releases).
+  echo "<!-- publish-releases -->"
   echo "The whole project history, with the decisions and tests behind each version, is in [docs/HISTORY.md](https://github.com/$REPO/blob/main/docs/HISTORY.md) and [CHANGELOG.md](https://github.com/$REPO/blob/main/CHANGELOG.md)."
 }
 

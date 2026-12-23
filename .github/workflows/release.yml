@@ -3,6 +3,9 @@ name: release
 # Runs when a release is published (for example, a draft created from a tag).
 # Builds the installer from the release's tag and attaches it, together with
 # SHA256SUMS and the source archive of the GPL components, to that release.
+# Releases created by publish-releases (their notes carry the marker
+# "<!-- publish-releases -->") are skipped: that workflow attaches the files
+# itself, and old versions are not rebuilt.
 on:
   release:
     types: [published]
@@ -12,11 +15,13 @@ permissions:
 
 jobs:
   build:
+    if: ${{ !contains(github.event.release.body, '<!-- publish-releases -->') }}
     uses: ./.github/workflows/build.yml
     with:
       ref: ${{ github.event.release.tag_name }}
 
   fuentes:
+    if: ${{ !contains(github.event.release.body, '<!-- publish-releases -->') }}
     uses: ./.github/workflows/fuentes-gpl.yml
 
   publicar:

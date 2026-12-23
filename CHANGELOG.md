@@ -4,9 +4,19 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-23
+
+### Fixed
+
+- A USB stick with no file system (unformatted or RAW) passed the machine check as if its file systems were unknown, and the check promised that the certificates would be saved there. It now blocks with `usb_sin_fat`; only inventories from versions before 0.6, which do not list file systems, get the notice.
+- Changing the language after skipping a block ran the machine check again and forgot the skip, so preparation failed on the block the technician had already accepted. The language change now redraws the existing check and keeps the skips.
+- `publish-releases` skipped the build when the newest release already had an installer, even if `SHA256SUMS` or the GPL sources were missing (for example after an interrupted run). It now checks for all three files.
+- With `RELEASE_TOKEN`, every release created by `publish-releases` also started `release.yml`, which would have rebuilt the installer of every old version and competed with `publish-releases` for the newest. Releases created by `publish-releases` carry a marker in their notes and `release.yml` skips them.
+
 ### Changed
 
 - `publish-releases` tags the newest version at the head of `main` when `main` is still at that version, so the tag includes the CI and test fixes made after its "Release" commit, and the automatic Actions token can create it.
+- `.github/CODEOWNERS`: every pull request requests a review from the maintainer.
 
 ## [0.6.0] - 2026-12-15
 
@@ -138,7 +148,8 @@ Internal prototype, never published as a release; see [docs/HISTORY.md](docs/HIS
 - Signed boot chain built from Debian 13 (shim, GRUB, Linux 6.12) and ShredOS 0.43.1.
 - Serial number check inside ShredOS before erasing.
 
-[Unreleased]: ../../compare/v0.6.0...HEAD
+[Unreleased]: ../../compare/v0.6.1...HEAD
+[0.6.1]: ../../releases/tag/v0.6.1
 [0.6.0]: ../../releases/tag/v0.6.0
 [0.5.2]: ../../releases/tag/v0.5.2
 [0.5.1]: ../../releases/tag/v0.5.1
