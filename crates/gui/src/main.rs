@@ -401,12 +401,10 @@ fn mostrar_diagnostico(ui: &AppWindow, inv: &Inventario, d: &Diagnostico) {
                 .discos
                 .iter()
                 .filter(|dk| dk.bus.eq_ignore_ascii_case("USB"))
-                .map(|dk| {
-                    if dk.sistemas_archivos.is_empty() {
-                        dk.modelo.clone()
-                    } else {
-                        format!("{} · {}", dk.modelo, dk.sistemas_archivos.join(", "))
-                    }
+                .map(|dk| match &dk.sistemas_archivos {
+                    Some(s) if s.is_empty() => format!("{} · {}", dk.modelo, tr!("sin formato")),
+                    Some(s) => format!("{} · {}", dk.modelo, s.join(", ")),
+                    None => dk.modelo.clone(),
                 })
                 .collect();
             if usb.is_empty() {
@@ -1355,8 +1353,10 @@ fn main() -> Result<(), slint::PlatformError> {
         let _ = std::fs::create_dir_all(platform::carpeta_datos());
         let _ = std::fs::write(ruta_preferencia_idioma(), idioma.codigo());
         refrescar_textos(&ui);
+        // Se vuelve a pintar la revisión ya hecha en el idioma nuevo, conservando
+        // los bloqueos que el técnico decidió omitir; no se revisa de nuevo.
         if !ui.get_diagnosticando() {
-            diagnosticar(&ui);
+            aplicar_diagnostico(&ui);
         }
     });
 

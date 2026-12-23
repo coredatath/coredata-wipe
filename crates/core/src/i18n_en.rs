@@ -269,6 +269,7 @@ pub(crate) static EN: &[(&str, &str)] = &[
     ("reutilizada", "reused"),
     ("serial de la placa base", "baseboard serial number"),
     ("serial del equipo", "computer serial number"),
+    ("sin formato", "not formatted"),
     ("sin verificación de identidad", "no identity check"),
     ("soporte@example.com · +1 555 0100", "support@example.com · +1 555 0100"),
     ("trabajo inválido: {}", "invalid work order: {}"),

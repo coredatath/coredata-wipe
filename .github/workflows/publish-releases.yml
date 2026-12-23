@@ -52,8 +52,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.publicar.outputs.ultima }}
         run: |
-          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -q -- '-setup\.exe$'; then
-            echo "$TAG ya tiene su instalador; no se vuelve a compilar."
+          # Solo se omite si ya están los tres: instalador, SHA256SUMS y fuentes GPL
+          # (la búsqueda de actualizaciones de la app necesita los dos primeros).
+          archivos=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')
+          if grep -q -- '-setup\.exe$' <<<"$archivos" && grep -qx 'SHA256SUMS' <<<"$archivos" \
+             && grep -q '^sources-gpl-.*\.tar$' <<<"$archivos"; then
+            echo "$TAG ya tiene sus archivos; no se vuelve a compilar."
             echo "adjuntar=false" >> "$GITHUB_OUTPUT"
           else
             echo "adjuntar=true" >> "$GITHUB_OUTPUT"

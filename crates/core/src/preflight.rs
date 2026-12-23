@@ -72,8 +72,9 @@ pub struct Disco {
     pub bus: String,
     pub salud: String,
     /// Sistemas de archivos de sus volúmenes ("FAT32", "exFAT", "NTFS"...).
-    /// Solo se leen en los discos USB; vacío si no se sabe.
-    pub sistemas_archivos: Vec<String>,
+    /// Solo se leen en los discos USB. `None` si el inventario no lo trae
+    /// (versiones anteriores a 0.6); `Some(vec![])` si no tiene ninguno (sin formato).
+    pub sistemas_archivos: Option<Vec<String>>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
@@ -305,10 +306,15 @@ pub fn evaluar_omitiendo(
         .iter()
         .filter(|d| d.bus.eq_ignore_ascii_case("USB"))
         .collect();
-    let sabe_sistemas = usb.iter().any(|d| !d.sistemas_archivos.is_empty());
-    let alguna_fat = usb
-        .iter()
-        .any(|d| d.sistemas_archivos.iter().any(|s| admite_certificados(s)));
+    // Solo se puede afirmar que ninguna sirve si se conocen los sistemas de
+    // archivos de todas (una memoria sin formato cuenta como conocida y vacía).
+    let sabe_sistemas = usb.iter().all(|d| d.sistemas_archivos.is_some());
+    let alguna_fat = usb.iter().any(|d| {
+        d.sistemas_archivos
+            .iter()
+            .flatten()
+            .any(|s| admite_certificados(s))
+    });
     if usb.is_empty() {
         bloqueo(
             "sin_usb",
@@ -442,7 +448,7 @@ mod tests {
                     numero: 1,
                     modelo: "SanDisk Cruzer".into(),
                     bus: "USB".into(),
-                    sistemas_archivos: vec!["FAT32".into()],
+                    sistemas_archivos: Some(vec!["FAT32".into()]),
                     ..Default::default()
                 },
             ],
@@ -464,11 +470,11 @@ mod tests {
     #[test]
     fn memoria_usb_sin_fat_bloquea() {
         let mut inv = inventario_bueno();
-        inv.discos[1].sistemas_archivos = vec!["NTFS".into()];
+        inv.discos[1].sistemas_archivos = Some(vec!["NTFS".into()]);
         let d = evaluar(&inv, None);
         assert_eq!(d.bloqueos_omitibles(), vec!["usb_sin_fat".to_string()]);
         // exFAT también sirve
-        inv.discos[1].sistemas_archivos = vec!["NTFS".into(), "exFAT".into()];
+        inv.discos[1].sistemas_archivos = Some(vec!["NTFS".into(), "exFAT".into()]);
         assert!(evaluar(&inv, None).apto);
     }
 
@@ -476,10 +482,18 @@ mod tests {
     fn sistema_de_archivos_desconocido_solo_avisa() {
         // Inventarios de versiones anteriores no traen los sistemas de archivos
         let mut inv = inventario_bueno();
-        inv.discos[1].sistemas_archivos.clear();
+        inv.discos[1].sistemas_archivos = None;
         let d = evaluar(&inv, None);
         assert!(d.apto, "{:?}", d.problemas);
         assert!(d.problemas.iter().any(|p| p.codigo == "usb_conectado"));
+    }
+
+    #[test]
+    fn memoria_usb_sin_formato_bloquea() {
+        let mut inv = inventario_bueno();
+        inv.discos[1].sistemas_archivos = Some(Vec::new());
+        let d = evaluar(&inv, None);
+        assert_eq!(d.bloqueos_omitibles(), vec!["usb_sin_fat".to_string()]);
     }
 
     #[test]

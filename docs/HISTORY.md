@@ -134,6 +134,10 @@ On the test virtual machine the check took long with no feedback, and the button
 - This history document.
 - A workflow that publishes the GitHub release of every version (see below).
 
+### 0.6.1 — review findings
+
+The automated code review of the pull requests for 0.5.0 to 0.6.0 raised five findings. One (the Windows test reading the wrong JSON line) had already been fixed by the time 0.6.0 was merged; the other four are fixed in this version: an unformatted USB stick passing the check, the language change forgetting skipped blocks, the release workflow not repairing a release with missing files, and `release.yml` rebuilding old versions when releases are created with a personal token. The release workflow also tags the newest version at the head of `main`, so that its tag includes the CI fixes merged with it.
+
 ### 0.6.0 — USB check and Windows preparation in CI
 
 A review of what was left before using the tool with customers put two items first:
