@@ -4,6 +4,14 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Fixed
+
+- The GPL sources job asked Debian for `linux-signed-amd64` 6.12.117-1, which is the version of the binary package; the source package is 6.12.117+1. The first release run with an installer failed there before attaching anything.
+
+### Changed
+
+- The GPL sources download moved to `.github/scripts/descargar_fuentes_gpl.sh`: it tries every package before failing and lists all the ones it could not get, falls back to `deb.debian.org` when `pull-debian-source` fails, checks the sizes and sums of every file against its `.dsc`, and adds a `SHA256SUMS` index to the archive. The workflow also runs on pull requests that change it.
+
 ## [0.6.1] - 2026-12-23
 
 ### Fixed

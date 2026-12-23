@@ -2,9 +2,15 @@ name: fuentes-gpl
 
 # Descarga el código fuente exacto de los componentes GPL que incluye el
 # instalador (shim, GRUB y Linux de Debian, y ShredOS) y lo deja como el
-# artefacto "fuentes" (fuentes-gpl.tar). Lo usan release.yml y publish-releases.yml.
+# artefacto "fuentes" (fuentes-gpl.tar). Lo usan release.yml y
+# publish-releases.yml; también corre en los pull requests que lo cambian,
+# para no descubrir un fallo recién al publicar.
 on:
   workflow_call:
+  pull_request:
+    paths:
+      - .github/workflows/fuentes-gpl.yml
+      - .github/scripts/descargar_fuentes_gpl.sh
 
 permissions:
   contents: read
@@ -13,19 +19,11 @@ jobs:
   fuentes:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v7
       - name: Herramientas
-        run: (sudo apt-get update || echo "::warning::apt-get update falló en algún repositorio; se sigue con los índices disponibles") && sudo apt-get install -y ubuntu-dev-tools
+        run: (sudo apt-get update || echo "::warning::apt-get update falló en algún repositorio; se sigue con los índices disponibles") && sudo apt-get install -y ubuntu-dev-tools devscripts
       - name: Paquetes fuente de Debian y ShredOS
-        run: |
-          mkdir -p fuentes && cd fuentes
-          for p in "shim 16.1-2~deb13u1" "shim-signed 1.51~1+deb13u1" "grub2 2.12-9+deb13u4" \
-                   "grub-efi-amd64-signed 1+2.12+9+deb13u4" "linux 6.12.117-1" "linux-signed-amd64 6.12.117-1"; do
-            set -- $p
-            pull-debian-source --download-only "$1" "$2"
-          done
-          curl -fsSL -o shredos-v2025.11_32_x86-64_0.43.1.tar.gz \
-            https://github.com/PartialVolume/shredos.x86_64/archive/refs/tags/v2025.11_32_x86-64_0.43.1.tar.gz
-          cd .. && tar -cf fuentes-gpl.tar fuentes
+        run: .github/scripts/descargar_fuentes_gpl.sh fuentes
       - uses: actions/upload-artifact@v7
         with:
           name: fuentes
