@@ -134,6 +134,11 @@ On the test virtual machine the check took long with no feedback, and the button
 - This history document.
 - A workflow that publishes the GitHub release of every version (see below).
 
+### 0.5.2 — first run of the release workflow
+
+- The first run of `publish-releases` failed before creating anything. GitHub does not let the automatic Actions token create a tag on a commit whose workflow files differ from the current ones, and every earlier version had different workflows. The workflow now creates each tag through the releases API, starts with the newest version, keeps going when an older one fails, and uses a personal access token from the `RELEASE_TOKEN` secret when one is configured.
+- The "Tag" line of the nwipe certificates said "ACTIVO" also in English; it now says "ASSET". Found while checking the PDF files left on the USB stick after an erasure test of 0.5.
+
 ### 0.5.1 — dependency updates
 
 The six pull requests opened by Dependabot were applied in one change: `sha2` 0.11, `hmac` 0.13, `base64` 0.23 and new major versions of the GitHub Actions used by CI. `sha2` and `hmac` had to move together, because each pull request alone did not build: both crates must use the same version of `digest`. A template signed with 0.4.1 was checked to still validate with the new versions, and the SHA-256 check of the boot package gave the same results.
