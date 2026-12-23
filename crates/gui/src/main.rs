@@ -396,15 +396,35 @@ fn mostrar_diagnostico(ui: &AppWindow, inv: &Inventario, d: &Diagnostico) {
                 tr!("C: se puede reducir {}", gb(inv.c_reducible_bytes))
             },
         ),
+        dato(tr!("Memoria USB"), {
+            let usb: Vec<String> = inv
+                .discos
+                .iter()
+                .filter(|dk| dk.bus.eq_ignore_ascii_case("USB"))
+                .map(|dk| {
+                    if dk.sistemas_archivos.is_empty() {
+                        dk.modelo.clone()
+                    } else {
+                        format!("{} · {}", dk.modelo, dk.sistemas_archivos.join(", "))
+                    }
+                })
+                .collect();
+            if usb.is_empty() {
+                tr!("Ninguna conectada").to_string()
+            } else {
+                usb.join(" | ")
+            }
+        }),
     ]));
     ui.set_discos(modelo(
         inv.discos
             .iter()
+            .filter(|dk| !dk.bus.eq_ignore_ascii_case("USB"))
             .map(|dk| {
                 dato(
                     &tr!("Disco {}", dk.numero),
                     tr!(
-                        "{} · {} · {} {} · serial {}{}",
+                        "{} · {} · {} {} · serial {}",
                         dk.modelo,
                         gb(dk.tamano_bytes),
                         dk.bus,
@@ -413,11 +433,6 @@ fn mostrar_diagnostico(ui: &AppWindow, inv: &Inventario, d: &Diagnostico) {
                             "—"
                         } else {
                             &dk.serial
-                        },
-                        if dk.bus.eq_ignore_ascii_case("USB") {
-                            tr!(" · USB: no se borra")
-                        } else {
-                            ""
                         }
                     ),
                 )
@@ -501,6 +516,12 @@ fn aplicar_diagnostico(ui: &AppWindow) {
                     tr!("el mínimo de RAM (si ShredOS no arranca, el equipo vuelve a Windows)"),
                 "arranque_indeterminado" => tr!(
                     "la comprobación de Secure Boot (si no arranca, el equipo vuelve a Windows)"
+                ),
+                "sin_usb" => tr!(
+                    "la memoria USB para los certificados (sin ella, la hoja de vida y los certificados se pierden)"
+                ),
+                "usb_sin_fat" => tr!(
+                    "la memoria USB en FAT32 o exFAT (sin ella, la hoja de vida y los certificados se pierden)"
                 ),
                 otro => otro,
             })

@@ -97,7 +97,7 @@ struct ArgsPreparar {
     #[arg(long, default_value = "")]
     serial: String,
     /// Bloqueos que se omiten bajo responsabilidad del técnico, separados por
-    /// comas: sin_identidad, ram_insuficiente, arranque_indeterminado.
+    /// comas: sin_identidad, ram_insuficiente, arranque_indeterminado, sin_usb, usb_sin_fat.
     #[arg(long, value_delimiter = ',')]
     omitir: Vec<String>,
     /// Carpeta del paquete de arranque (por defecto, `arranque` junto al ejecutable).
@@ -446,7 +446,12 @@ fn mostrar_diagnostico(json: bool, inv: &Inventario, d: &Diagnostico) {
     if json {
         println!(
             "{}",
-            serde_json::json!({ "estado": "diagnostico", "inventario": inv, "diagnostico": d })
+            serde_json::json!({
+                "estado": "diagnostico",
+                "inventario": inv,
+                "identidad": Identidad::de_inventario(inv),
+                "diagnostico": d
+            })
         );
         return;
     }

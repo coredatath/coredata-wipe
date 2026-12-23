@@ -14,7 +14,7 @@ SetCompressor lzma
 !include "LogicLib.nsh"
 
 !ifndef VERSION
-  !define VERSION "0.5.2"
+  !define VERSION "0.6.0"
 !endif
 !define PRODUCTO "CoreData Wipe"
 !define EMPRESA "CoreData LLC"
