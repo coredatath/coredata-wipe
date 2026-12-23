@@ -4,6 +4,10 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Changed
+
+- `publish-releases` tags the newest version at the head of `main` when `main` is still at that version, so the tag includes the CI and test fixes made after its "Release" commit, and the automatic Actions token can create it.
+
 ## [0.6.0] - 2026-12-15
 
 ### Added

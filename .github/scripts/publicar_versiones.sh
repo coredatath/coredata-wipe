@@ -38,6 +38,15 @@ fi
 mapfile -t ORDEN < <(printf '%s\n' "${ORDEN[@]}" | sort -u -V)
 ULTIMA="${ORDEN[-1]}"
 
+# La versión más nueva se etiqueta en la punta de la rama, si la rama sigue en
+# esa versión: así incluye los arreglos de CI o de pruebas que se hicieron
+# después del commit "Release", y sus workflows son los actuales (el token
+# automático de Actions puede etiquetarla).
+VERSION_HEAD=$(git show HEAD:Cargo.toml | sed -n 's/^version = "\(.*\)"$/\1/p' | head -1)
+if [[ "$VERSION_HEAD" == "$ULTIMA" ]]; then
+  COMMIT[$ULTIMA]=$(git rev-parse HEAD)
+fi
+
 notas() { # notas <versión> <commit>
   local v="$1" sha="$2" fecha
   fecha=$(grep -m1 -E "^## \[$v\] - " "$CHANGELOG" | sed -E 's/.* - //')
